@@ -20,7 +20,7 @@ import { Item } from './systems/items';
 import { Player, FatalDamageInfo } from './entities/player';
 import { Enemy } from './entities/enemy';
 import { LootChest } from './entities/chest';
-import { RunicPuzzlePillar } from './entities/puzzle';
+import { RunicPuzzlePillar, RuneCipherShard } from './entities/puzzle';
 import { VoidGateway } from './entities/gateway';
 
 import { HUD } from './ui/hud';
@@ -1248,6 +1248,59 @@ export class SampoGame {
   }
 
 
+  private handleRuneShardCollected(shard: RuneCipherShard, rx: number, ry: number) {
+    if (!this.player || !this.world) return;
+
+    const primaryPuzzle = this.puzzles[0];
+    const collectedCount = primaryPuzzle ? primaryPuzzle.getCollectedShardsCount() : 1;
+    const posRoman = ['I', 'II', 'III', 'IV'][shard.positionIndex] || '?';
+
+    soundEngine.playRunicShardAcquired();
+    particleSystem.emitShockwave(rx, ry, 3.5, '#f59e0b');
+    particleSystem.emitShockwave(rx, ry, 5.0, '#38bdf8');
+    for (let k = 0; k < 16; k++) {
+      particleSystem.emitRunicGlyph(rx, ry, '#f59e0b');
+      particleSystem.emitRunicGlyph(rx, ry, '#38bdf8');
+    }
+
+    combatEngine.addFloatingText(this.player.x, this.player.y - 0.6, `🔮 [${posRoman}] ${shard.glyph} COLLECTED!`, 'crit');
+    this.hud.addLog(`🔮 CIPHER SHARD RECOVERED: [Pos ${posRoman}] = ${shard.glyph} (${shard.name})! [${collectedCount}/4 Decrypted]`, 'rune');
+
+    if (primaryPuzzle && primaryPuzzle.isAllShardsCollected()) {
+      const bDef = this.world.biome.boss;
+      const isFinalStage = this.currentSectorId === 'ylinen' || this.currentSectorId === 'void_dimension' || this.world.biome.order >= 6;
+
+      soundEngine.playRunicCipherComplete();
+      this.camera.addShake(2.5, 0.2);
+
+      particleSystem.emitShockwave(this.player.x, this.player.y, 8.0, '#f59e0b');
+      particleSystem.emitShockwave(this.player.x, this.player.y, 14.0, '#38bdf8');
+      particleSystem.emitShockwave(primaryPuzzle.x, primaryPuzzle.y, 12.0, '#f59e0b');
+      particleSystem.emitBeacon(primaryPuzzle.x, primaryPuzzle.y, '#f59e0b');
+
+      for (let k = 0; k < 32; k++) {
+        particleSystem.emitRunicGlyph(this.player.x, this.player.y, '#f59e0b');
+        particleSystem.emitRunicGlyph(this.player.x, this.player.y, '#38bdf8');
+        particleSystem.emitRunicGlyph(primaryPuzzle.x, primaryPuzzle.y, '#f59e0b');
+      }
+
+      combatEngine.addFloatingText(this.player.x, this.player.y, '⚡ ALL MAGIC SYMBOLS ASSEMBLED! MONOLITH UNSEALED ⚡', 'crit');
+      this.hud.addLog(`👑 SUPREME CIPHER HARMONY: All 4 ancient magic symbols connected!`, 'rune');
+      this.hud.addLog(`🎯 DIRECTIVE: Track the Ancient Monolith on your Radar / Waypoint to decipher protocol and awaken ${bDef.name}!`, 'alert');
+
+      this.hud.showRunicCompleteBanner(
+        primaryPuzzle.puzzleData.shards,
+        bDef.name,
+        isFinalStage,
+        () => {
+          if (this.player) {
+            combatEngine.addFloatingText(this.player.x, this.player.y, '🔮 TRACKING ANCIENT MONOLITH ➔', 'crit');
+          }
+        }
+      );
+    }
+  }
+
   private handleEnemyDeath(e: Enemy) {
     if (!this.player || !this.world) return;
     this.kills++;
@@ -1320,59 +1373,13 @@ export class SampoGame {
       }
     }
 
-    // Check if Enemy was carrying an Ancient Magic Symbol Cipher Shard!
+    // Check if Enemy was carrying an Ancient Magic Symbol Cipher Shard — drop it on the ground to be collected!
     if (e.hasRuneShard && e.runeShard && !e.runeShard.isCollected) {
-      e.runeShard.isCollected = true;
       const shard = e.runeShard;
-      const primaryPuzzle = this.puzzles[0];
-      const collectedCount = primaryPuzzle ? primaryPuzzle.getCollectedShardsCount() : 1;
-      const posRoman = ['I', 'II', 'III', 'IV'][shard.positionIndex];
-
-      soundEngine.playRunicShardAcquired();
-      particleSystem.emitShockwave(e.x, e.y, 3.5, '#f59e0b');
-      particleSystem.emitShockwave(e.x, e.y, 5.0, '#38bdf8');
-      for (let k = 0; k < 16; k++) {
-        particleSystem.emitRunicGlyph(e.x, e.y, '#f59e0b');
-        particleSystem.emitRunicGlyph(e.x, e.y, '#38bdf8');
-      }
-
-      this.hud.addLog(`🔮 CIPHER SHARD RECOVERED: [Pos ${posRoman}] = ${shard.glyph} (${shard.name})! [${collectedCount}/4 Decrypted]`, 'rune');
-
-      if (primaryPuzzle && primaryPuzzle.isAllShardsCollected()) {
-        const bDef = this.world.biome.boss;
-        const isFinalStage = this.currentSectorId === 'ylinen' || this.currentSectorId === 'void_dimension' || this.world.biome.order >= 6;
-
-        soundEngine.playRunicCipherComplete();
-        this.camera.addShake(2.5, 0.2);
-
-        // Huge shockwaves and golden particle burst at player & puzzle location
-        particleSystem.emitShockwave(this.player.x, this.player.y, 8.0, '#f59e0b');
-        particleSystem.emitShockwave(this.player.x, this.player.y, 14.0, '#38bdf8');
-        particleSystem.emitShockwave(primaryPuzzle.x, primaryPuzzle.y, 12.0, '#f59e0b');
-        particleSystem.emitBeacon(primaryPuzzle.x, primaryPuzzle.y, '#f59e0b');
-
-        for (let k = 0; k < 32; k++) {
-          particleSystem.emitRunicGlyph(this.player.x, this.player.y, '#f59e0b');
-          particleSystem.emitRunicGlyph(this.player.x, this.player.y, '#38bdf8');
-          particleSystem.emitRunicGlyph(primaryPuzzle.x, primaryPuzzle.y, '#f59e0b');
-        }
-
-        combatEngine.addFloatingText(this.player.x, this.player.y, '⚡ ALL MAGIC SYMBOLS ASSEMBLED! MONOLITH UNSEALED ⚡', 'crit');
-        this.hud.addLog(`👑 SUPREME CIPHER HARMONY: All 4 ancient magic symbols connected!`, 'rune');
-        this.hud.addLog(`🎯 DIRECTIVE: Track the Ancient Monolith on your Radar / Waypoint to decipher protocol and awaken ${bDef.name}!`, 'alert');
-
-        // Show Fullscreen Cinematic Banner Notification
-        this.hud.showRunicCompleteBanner(
-          primaryPuzzle.puzzleData.shards,
-          bDef.name,
-          isFinalStage,
-          () => {
-            if (this.player) {
-              combatEngine.addFloatingText(this.player.x, this.player.y, '🔮 TRACKING ANCIENT MONOLITH ➔', 'crit');
-            }
-          }
-        );
-      }
+      const posRoman = ['I', 'II', 'III', 'IV'][shard.positionIndex] || '?';
+      pickupManager.spawnRuneShard(e.x, e.y, shard);
+      combatEngine.addFloatingText(e.x, e.y - 0.6, `🔮 RUNE [${posRoman}] DROPPED!`, 'crit');
+      this.hud.addLog(`🔮 CIPHER SHARD DROPPED: [Pos ${posRoman}] ${shard.glyph} (${shard.name}) — Collect it from the ground!`, 'rune');
     }
 
     // Drop loot (capped to sector tier + 2 unless on Overdrive loops)
@@ -3516,8 +3523,8 @@ export class SampoGame {
       }
     }
 
-    // Update Health Orb Pickups (bounce, magnetic pull, collect)
-    pickupManager.update(dt, this.player, isWall);
+    // Update Health Orb & Runic Cipher Shard Pickups (bounce, magnetic pull, collect)
+    pickupManager.update(dt, this.player, isWall, (shard, rx, ry) => this.handleRuneShardCollected(shard, rx, ry));
 
     // Update Projectiles & Check Hits
     projectileManager.update(

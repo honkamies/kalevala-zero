@@ -405,6 +405,59 @@ export class IsometricRenderer {
       ctx.fillRect(sx - px * 0.5, sy - px * 2, px, px * 4);
     }
 
+    // 4.6. RENDER DROPPED RUNIC CIPHER SHARDS (Glowing golden crystal + symbol + vertical beacon)
+    const runePickups = pickupManager.runePickups;
+    const posLabels = ['I', 'II', 'III', 'IV'];
+    for (let i = 0; i < runePickups.length; i++) {
+      const rp = runePickups[i];
+      if (rp.x < bounds.minX - 2 || rp.x > bounds.maxX + 2 ||
+          rp.y < bounds.minY - 2 || rp.y > bounds.maxY + 2) continue;
+      if (!fog.isVisible(rp.x, rp.y) && fog.getRevealAlpha(rp.x, rp.y) <= 0.05) continue;
+
+      const relX = rp.x - camX;
+      const relY = rp.y - camY;
+      const sx = Math.round(vpCenterX + (relX - relY) * halfW);
+      const groundY = Math.round(vpCenterY + (relX + relY) * halfH);
+      const bob = Math.round((Math.sin(rp.bobPhase) * 3.5 + rp.z * 20) * zoom);
+      const sy = groundY - Math.round(12 * zoom) - bob;
+      const px = Math.max(1, Math.round(2 * zoom));
+
+      // Subtle vertical golden pixel beacon beam so dropped shards are unmistakable
+      const beamH = Math.round(44 * zoom);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+      ctx.fillRect(sx - px * 3, groundY - beamH, px * 6, beamH);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.28)';
+      ctx.fillRect(sx - px, groundY - beamH, px * 2, beamH);
+
+      // Pixel ground shadow & golden base ring
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(sx - px * 4, groundY - px, px * 8, px * 2);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.45)';
+      ctx.fillRect(sx - px * 5, groundY - px, px * 10, px * 2);
+
+      // Crisp pixel-art golden rune tablet / diamond aura
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(sx - px * 5, sy - px * 5, px * 10, px * 10);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(sx - px * 4, sy - px * 4, px * 8, px * 8);
+      ctx.fillStyle = '#1e1b4b';
+      ctx.fillRect(sx - px * 3, sy - px * 3, px * 6, px * 6);
+
+      // Glowing Runic Symbol Glyph
+      ctx.font = `bold ${Math.max(10, Math.floor(13 * zoom))}px "Cinzel", Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fef08a';
+      ctx.fillText(rp.shard.glyph, sx, sy);
+
+      // Position badge underneath
+      const posLabel = posLabels[rp.shard.positionIndex] || '?';
+      ctx.font = `bold ${Math.max(7, Math.floor(8 * zoom))}px "Share Tech Mono", monospace`;
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`[${posLabel}]`, sx, sy + px * 7);
+    }
+    ctx.textAlign = 'left';
+
     // 5. RENDER MULTI-STYLE CUSTOM PROJECTILES
     projectiles.projectiles.forEach(p => {
       if (p.x >= bounds.minX - 1 && p.x <= bounds.maxX + 1 &&
@@ -634,6 +687,22 @@ export class IsometricRenderer {
         });
       }
     });
+
+    // Glow lights for dropped Runic Cipher Shards (so they shine in dark areas!)
+    for (let i = 0; i < pickupManager.runePickups.length; i++) {
+      const rp = pickupManager.runePickups[i];
+      if (rp.x >= bounds.minX - 4 && rp.x <= bounds.maxX + 4 &&
+          rp.y >= bounds.minY - 4 && rp.y <= bounds.maxY + 4) {
+        lighting.addLight({
+          x: rp.x,
+          y: rp.y,
+          radius: 4.5,
+          color: '#f59e0b',
+          intensity: 0.9,
+          flicker: true
+        });
+      }
+    }
 
     const lScale = this.lightResScale;
     lighting.render(
@@ -1810,8 +1879,19 @@ export class IsometricRenderer {
   // Draw Multi-Style Custom Projectiles
   private drawCustomProjectile(ctx: CanvasRenderingContext2D, p: Projectile) {
     const sp = this.camera.worldToScreen(p.x, p.y, 14);
+    const groundSp = this.camera.worldToScreen(p.x, p.y, 0);
     const z = this.camera.zoom;
-    const moveAngle = Math.atan2(p.vy, p.vx);
+
+    // Project world velocity (vx, vy) into isometric screen space so every projectile points along its true flight path
+    const screenVx = (p.vx - p.vy) * (this.camera.tileWidth * 0.5);
+    const screenVy = (p.vx + p.vy) * (this.camera.tileHeight * 0.5);
+    const moveAngle = Math.atan2(screenVy, screenVx);
+
+    // Subtle pixel ground shadow directly beneath the projectile to anchor its flight over the earth
+    const shW = Math.max(2, Math.round(6 * z));
+    const shH = Math.max(1, Math.round(3 * z));
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(Math.round(groundSp.x - shW * 0.5), Math.round(groundSp.y - shH * 0.5), shW, shH);
 
     ctx.save();
     ctx.translate(sp.x, sp.y);
