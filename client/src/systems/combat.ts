@@ -138,8 +138,11 @@ export class CombatEngine {
       raw *= 1.35;
     }
 
-    // Armor Mitigation: DR = Armor / (Armor + 60)
-    const mitigation = target.armor / (target.armor + 60);
+    // Armor Mitigation: gentler curve with 55% maximum DR cap so player never becomes immortal
+    // Elemental / non-physical attacks penetrate 25% of target armor
+    const effectiveArmor = Math.max(0, attacker.damageType === 'physical' ? target.armor : target.armor * 0.75);
+    const rawMitigation = effectiveArmor / (effectiveArmor + 140);
+    const mitigation = Math.min(0.55, rawMitigation);
     let finalDamage = Math.max(1, Math.round(raw * (1 - mitigation)));
 
     // Elemental Status Proc Chance

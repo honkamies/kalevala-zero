@@ -178,7 +178,7 @@ export class Player {
   public maxCooldowns = {
     ability1: 5.0,
     ability2: 4.0,
-    ability3: 8.0,
+    ability3: 11.0,
     ability4: 18.0,
     potion: 6.0
   };
@@ -186,6 +186,7 @@ export class Player {
   // Overclock buff state
   public overclockTimer: number = 0;
   public postHitGraceTimer: number = 0;
+  public contactDamageCooldown: number = 0;
 
   constructor(
     id: string,
@@ -301,25 +302,25 @@ export class Player {
 
   // Recalculate max health, shields, armor, speed based on stats & gear
   recalculateDerivedStats() {
-    // Sisu increases HP by 7 and Armor by 0.7
-    let hp = 60 + this.stats.sisu * 7 + this.level * 8;
-    let armor = Math.floor(this.stats.sisu * 0.7);
+    // Sisu increases HP by 5.5 and Armor by 0.55
+    let hp = Math.round(55 + this.stats.sisu * 5.5 + this.level * 6);
+    let armor = Math.floor(this.stats.sisu * 0.55);
     // Väki increases Energy and Shield
-    let shield = 15 + this.stats.vaki * 4.5;
+    let shield = Math.round(15 + this.stats.vaki * 4.0);
     let energy = 60 + this.stats.vaki * 4;
 
     // Archetype Base Speeds, Durability & Passives
     let baseSpeed = 4.2;
     if (this.appearance.archetype === 'soturi') {
       baseSpeed = 3.6; // Heavy Juggernaut Tank (Slower, heavier poise)
-      armor += 15;      // Heavy Natural Titanium Plating
-      hp = Math.round(hp * 1.35); // +35% Health Pool
+      armor += 10;     // Natural Titanium Plating
+      hp = Math.round(hp * 1.22); // +22% Health Pool
     } else if (this.appearance.archetype === 'korvenraivaaja') {
       baseSpeed = 4.8; // Agile Scrap Stalker (Very fast & responsive)
       hp = Math.round(hp * 0.85); // High risk / agile glass skirmisher
     } else if (this.appearance.archetype === 'runoseppä') {
       baseSpeed = 4.0;
-      shield = Math.round(shield * 1.30); // +30% Nanite Shield capacity
+      shield = Math.round(shield * 1.20); // +20% Nanite Shield capacity
     } else if (this.appearance.archetype === 'tietäjä') {
       baseSpeed = 4.1;
       energy = Math.round(energy * 1.25);
@@ -352,12 +353,12 @@ export class Player {
     this.armor = armor;
     this.speed = spd;
 
-    // Tieto reduces ability cooldowns (up to 45%)
-    const baseCdr = this.appearance.archetype === 'runoseppä' ? 0.15 : 0;
-    const cdr = Math.min(0.45, baseCdr + this.stats.tieto * 0.018);
+    // Tieto reduces ability cooldowns (up to 40%)
+    const baseCdr = this.appearance.archetype === 'runoseppä' ? 0.12 : 0;
+    const cdr = Math.min(0.40, baseCdr + this.stats.tieto * 0.015);
     this.maxCooldowns.ability1 = 5.0 * (1 - cdr);
     this.maxCooldowns.ability2 = 4.0 * (1 - cdr);
-    this.maxCooldowns.ability3 = 8.0 * (1 - cdr);
+    this.maxCooldowns.ability3 = 11.0 * (1 - cdr);
     this.maxCooldowns.ability4 = 18.0 * (1 - cdr);
   }
 
@@ -386,6 +387,7 @@ export class Player {
     this.deathRayTarget = null;
     this.hurtFlashTimer = 0;
     this.postHitGraceTimer = 0;
+    this.contactDamageCooldown = 0;
     this.isChargingSpecial = false;
     this.specialChargeTime = 0;
     this.specialCooldown = 0;
@@ -406,8 +408,6 @@ export class Player {
       this.level++;
       this.stats.statPoints = Math.min(MAX_UNSPENT_STAT_POINTS, (this.stats.statPoints || 0) + 1);
       this.recalculateDerivedStats();
-      this.health = this.maxHealth;
-      this.shield = this.maxShield;
 
       soundEngine.playLevelUp();
       particleSystem.emitBeacon(this.x, this.y, '#f59e0b');
@@ -444,6 +444,7 @@ export class Player {
     }
     if (this.hurtFlashTimer > 0) this.hurtFlashTimer -= dt;
     if (this.postHitGraceTimer > 0) this.postHitGraceTimer -= dt;
+    if (this.contactDamageCooldown > 0) this.contactDamageCooldown -= dt;
     if (this.shieldRegenDelayTimer > 0) this.shieldRegenDelayTimer -= dt;
 
     // Special Attack Charging
@@ -482,10 +483,7 @@ export class Player {
       particleSystem.emitSparks(this.x, this.y, 0.4, '#f59e0b', 1);
     }
 
-    // Shield passive recharge (only after 3.5s of no incoming damage)
-    if (this.shield < this.maxShield && this.shieldRegenDelayTimer <= 0) {
-      this.shield = Math.min(this.maxShield, this.shield + 6.0 * dt);
-    }
+    // Automatic passive healing/regen disabled — health is restored via enemy health drops or potions.
   }
 
   update(dt: number, isWall?: (x: number, y: number) => boolean) {
@@ -676,7 +674,9 @@ export class Player {
     const arch = this.appearance.archetype;
     const weaponCat: WeaponCategory = getWeaponCategory(weapon);
     const damageType: DamageType = weapon.damageType || (arch === 'soturi' ? 'fire' : 'plasma');
-    const weaponBaseDmg = weapon.damage || (22 + this.level * 3.5);
+    const rawWeaponDmg = weapon.damage || (22 + this.level * 2.8);
+    // Primary signature weapon fires at 100% power; auxiliary arsenal slots fire as support salvos at 52% power
+    const weaponBaseDmg = isBaseWeapon ? rawWeaponDmg : Math.max(8, Math.round(rawWeaponDmg * 0.52));
     const baseAngle = Math.atan2(targetY - this.y, targetX - this.x);
 
     // Dynamic Weapon Upgrade Metrics (Bullets, Spread, Range, Shield Shred & AoE)
@@ -684,8 +684,8 @@ export class Player {
     const bonusBullets = weapon.bonusProjectiles || Math.floor(upgradeLvl / 2);
     const spreadBonus = weapon.spreadAngleBonus || (upgradeLvl * 0.07);
     const rangeMult = weapon.rangeMultiplier || (1.0 + upgradeLvl * 0.12);
-    const shieldDmgBonus = weapon.shieldDamageBonus || (upgradeLvl * 0.35);
-    const areaRadius = weapon.areaRadiusBonus || (upgradeLvl > 0 ? 0.8 + upgradeLvl * 0.35 : 0);
+    const shieldDmgBonus = weapon.shieldDamageBonus || (upgradeLvl * 0.20);
+    const areaRadius = weapon.areaRadiusBonus || (upgradeLvl > 0 ? 0.6 + upgradeLvl * 0.25 : 0);
 
     const elemColors: Record<DamageType, string> = {
       shock: '#facc15',
@@ -951,7 +951,7 @@ export class Player {
         performed: true,
         style: 'death_ray',
         damage: Math.floor(weaponBaseDmg * 1.1 + this.stats.vaki * 1.5 + this.level * 3.5),
-        siphonPercent: 0.25 + shieldDmgBonus * 0.1,
+        siphonPercent: 0.07 + Math.min(0.05, shieldDmgBonus * 0.025),
         targetX,
         targetY,
         damageType: 'void',
@@ -1242,7 +1242,9 @@ export class Player {
     if (this.cooldowns.ability3 > 0) return false;
     this.cooldowns.ability3 = this.maxCooldowns.ability3;
 
-    this.shield = this.maxShield; // Instantly replenish shields
+    const restoreAmt = Math.max(25, Math.round(this.maxShield * 0.40));
+    this.shield = Math.min(this.maxShield, this.shield + restoreAmt);
+    combatEngine.addFloatingText(this.x, this.y, `+${restoreAmt} SHIELD`, 'plasma');
     soundEngine.playRunicCast();
     particleSystem.emitShockwave(this.x, this.y, 3.0, '#a855f7');
     return true;
@@ -1299,18 +1301,23 @@ export class Player {
   }
 
   // Take Damage
-  takeDamage(amount: number, type: DamageType = 'physical', sourceName: string = 'Hostile Threat'): boolean {
-    if (this.isInvulnerable || this.isDead || this.isDying || this.postHitGraceTimer > 0) return false;
+  takeDamage(
+    amount: number,
+    type: DamageType = 'physical',
+    sourceName: string = 'Hostile Threat',
+    bypassGrace: boolean = false
+  ): boolean {
+    if (this.isInvulnerable || this.isDead || this.isDying || (!bypassGrace && this.postHitGraceTimer > 0)) return false;
 
-    // Soturi (Tank) Innate Passive: Ironclad Colossus (-20% damage taken)
+    // Soturi (Tank) Innate Passive: Ironclad Colossus (-12% damage taken)
     if (this.appearance.archetype === 'soturi') {
-      amount = Math.max(1, Math.round(amount * 0.80));
+      amount = Math.max(1, Math.round(amount * 0.88));
     }
 
-    this.postHitGraceTimer = 0.20; // 0.20s I-frame grace period prevents instant multi-projectile shotgun wipe
+    this.postHitGraceTimer = 0.14; // Brief I-frame grace period prevents instant multi-pellet shotgun wipe
     this.hurtFlashTimer = 0.18;
-    // Tietäjä gets faster shield regen recovery (2.0s instead of 3.5s)
-    this.shieldRegenDelayTimer = this.appearance.archetype === 'tietäjä' ? 2.0 : 3.5;
+    // Tietäjä gets faster shield regen recovery (2.8s instead of 4.2s)
+    this.shieldRegenDelayTimer = this.appearance.archetype === 'tietäjä' ? 2.8 : 4.2;
     soundEngine.playHitImpact(false);
     particleSystem.emitSplatter(this.x, this.y, '#dc2626', false);
     inputManager.vibrate(140, 0.4, 0.45);

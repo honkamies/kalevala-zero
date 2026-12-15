@@ -69,7 +69,7 @@ export class CharacterSheetUI {
             <div class="stat-card">
               <div class="stat-info">
                 <div class="stat-title">VÄKI (Power / Runic Will)</div>
-                <div class="stat-desc">+8 Energy Shield, +3% Elemental Spell & Weapon Damage</div>
+                <div class="stat-desc">+4 Energy Shield, +3% Elemental Spell & Weapon Damage</div>
               </div>
               <div class="stat-control">
                 <span class="stat-val">${player.stats.vaki}</span>
@@ -81,7 +81,7 @@ export class CharacterSheetUI {
             <div class="stat-card">
               <div class="stat-info">
                 <div class="stat-title">SISU (Endurance / Resolve)</div>
-                <div class="stat-desc">+12 Health Pool, +1.2 Natural Armor Mitigation</div>
+                <div class="stat-desc">+5.5 Health Pool, +0.55 Natural Armor Mitigation</div>
               </div>
               <div class="stat-control">
                 <span class="stat-val">${player.stats.sisu}</span>
@@ -93,7 +93,7 @@ export class CharacterSheetUI {
             <div class="stat-card">
               <div class="stat-info">
                 <div class="stat-title">NOKKELA (Agility / Reflex)</div>
-                <div class="stat-desc">+0.4% Critical Strike Chance, +0.08 Move Speed</div>
+                <div class="stat-desc">+0.4% Critical Strike Chance, +0.06 Move Speed</div>
               </div>
               <div class="stat-control">
                 <span class="stat-val">${player.stats.nokkela}</span>
@@ -118,7 +118,7 @@ export class CharacterSheetUI {
           <div style="background:var(--bg-panel-sub); padding:14px; border:1px solid var(--border-dim); border-radius:4px; font-family:var(--font-mono); font-size:12px; display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <div>MAX HEALTH: <span style="color:#ef4444; font-weight:700;">${player.maxHealth}</span></div>
             <div>MAX SHIELD: <span style="color:#38bdf8; font-weight:700;">${player.maxShield}</span></div>
-            <div>TOTAL ARMOR: <span style="color:var(--cyan-core); font-weight:700;">${player.armor}</span></div>
+            <div>TOTAL ARMOR: <span style="color:var(--cyan-core); font-weight:700;">${player.armor} (${Math.min(55, Math.round((player.armor / (player.armor + 140)) * 100))}% DR)</span></div>
             <div>CRIT CHANCE: <span style="color:var(--gold-runic); font-weight:700;">${Math.round(5 + player.stats.nokkela * 0.4)}%</span></div>
           </div>
 

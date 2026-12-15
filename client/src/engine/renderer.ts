@@ -9,6 +9,7 @@ import { LootChest } from '../entities/chest';
 import { RunicPuzzlePillar } from '../entities/puzzle';
 import { VoidGateway } from '../entities/gateway';
 import { ProjectileManager, Projectile } from '../entities/projectile';
+import { pickupManager } from '../entities/pickup';
 import { ParticleSystem } from './particles';
 import { CombatEngine } from '../systems/combat';
 import { FogOfWar } from '../world/fog';
@@ -112,19 +113,35 @@ export class IsometricRenderer {
     return offscreen;
   }
 
+  // Lighting resolution scale (0.5x = 75% less GPU fill-rate + cohesive pixel-grid lighting)
+  private lightResScale: number = 0.5;
+
   resize() {
     const dims = graphicsEngine.getVirtualDimensions(window.innerWidth, window.innerHeight);
     this.canvas.width = dims.width;
     this.canvas.height = dims.height;
-    this.lightCanvas.width = dims.width;
-    this.lightCanvas.height = dims.height;
 
-    // Nearest-neighbor sampling for authentic pixel art edges
-    this.ctx.imageSmoothingEnabled = false;
-    this.lightCtx.imageSmoothingEnabled = false;
+    const settings = graphicsEngine.getSettings();
+    const isPixelMode = settings.resolutionMode !== 'hd-native';
+    this.lightResScale = isPixelMode ? 0.5 : 0.6;
+
+    this.lightCanvas.width = Math.max(80, Math.floor(dims.width * this.lightResScale));
+    this.lightCanvas.height = Math.max(45, Math.floor(dims.height * this.lightResScale));
+
+    // True pixel-grid rendering: disable bilinear smoothing on both canvases in pixel modes
+    this.ctx.imageSmoothingEnabled = !isPixelMode;
+    this.lightCtx.imageSmoothingEnabled = !isPixelMode;
+
+    if (isPixelMode) {
+      this.canvas.classList.add('pixelated');
+      this.lightCanvas.classList.add('pixelated');
+    } else {
+      this.canvas.classList.remove('pixelated');
+      this.lightCanvas.classList.remove('pixelated');
+    }
 
     this.camera.handleResize(dims.width, dims.height);
-    this.camera.pixelSnap = graphicsEngine.getSettings().pixelSnap;
+    this.camera.pixelSnap = isPixelMode ? settings.pixelSnap : false;
   }
 
   render(
@@ -340,6 +357,52 @@ export class IsometricRenderer {
 
     while (dynIdx < dynCount) {
       this.renderDynamicItem(ctx, this.dynamicRenderList[dynIdx++]);
+    }
+
+    // 4.5. RENDER PIXEL-ART HEALTH ORB PICKUPS
+    const pickups = pickupManager.pickups;
+    for (let i = 0; i < pickups.length; i++) {
+      const orb = pickups[i];
+      if (orb.x < bounds.minX - 1 || orb.x > bounds.maxX + 1 ||
+          orb.y < bounds.minY - 1 || orb.y > bounds.maxY + 1) continue;
+      if (!fog.isVisible(orb.x, orb.y) && fog.getRevealAlpha(orb.x, orb.y) <= 0.05) continue;
+      // Blink during final 6 seconds before expiry
+      if (orb.life < 6.0 && Math.floor(orb.life * 8) % 2 === 0) continue;
+
+      const relX = orb.x - camX;
+      const relY = orb.y - camY;
+      const sx = Math.round(vpCenterX + (relX - relY) * halfW);
+      const groundY = Math.round(vpCenterY + (relX + relY) * halfH);
+      const bob = Math.round((Math.sin(orb.bobPhase) * 2.5 + orb.z * 18) * zoom);
+      const sy = groundY - Math.round(6 * zoom) - bob;
+      const px = Math.max(1, Math.round((orb.tier === 'vitality' ? 2.6 : orb.tier === 'large' ? 2.2 : 1.8) * zoom));
+
+      // Pixel ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(sx - px * 3, groundY - px, px * 6, px * 2);
+
+      // Soft pixel aura ring (no shadowBlur!)
+      ctx.fillStyle = orb.tier === 'vitality' ? 'rgba(16, 185, 129, 0.25)' : 'rgba(239, 68, 68, 0.22)';
+      ctx.fillRect(sx - px * 4, sy - px * 4, px * 8, px * 8);
+
+      // Crisp pixel-art health cross / heart gem
+      const mainCol = orb.tier === 'vitality' ? '#10b981' : (orb.tier === 'large' ? '#f43f5e' : '#ef4444');
+      const hiCol = orb.tier === 'vitality' ? '#a7f3d0' : '#fecdd3';
+      const darkCol = orb.tier === 'vitality' ? '#064e3b' : '#7f1d1d';
+
+      // Dark pixel outline
+      ctx.fillStyle = darkCol;
+      ctx.fillRect(sx - px * 3, sy - px * 2, px * 6, px * 4);
+      ctx.fillRect(sx - px * 2, sy - px * 3, px * 4, px * 6);
+
+      // Main pixel body
+      ctx.fillStyle = mainCol;
+      ctx.fillRect(sx - px * 2, sy - px * 2, px * 4, px * 4);
+
+      // Crisp white/mint pixel cross center
+      ctx.fillStyle = hiCol;
+      ctx.fillRect(sx - px * 2, sy - px * 0.5, px * 4, px);
+      ctx.fillRect(sx - px * 0.5, sy - px * 2, px, px * 4);
     }
 
     // 5. RENDER MULTI-STYLE CUSTOM PROJECTILES
@@ -572,12 +635,16 @@ export class IsometricRenderer {
       }
     });
 
+    const lScale = this.lightResScale;
     lighting.render(
       this.lightCtx,
       this.lightCanvas.width,
       this.lightCanvas.height,
-      (wx, wy, wz) => this.camera.worldToScreen(wx, wy, wz),
-      this.camera.zoom,
+      (wx, wy, wz) => {
+        const sp = this.camera.worldToScreen(wx, wy, wz);
+        return { x: sp.x * lScale, y: sp.y * lScale };
+      },
+      this.camera.zoom * lScale,
       fog.visionPolygon,
       player
     );
@@ -693,7 +760,7 @@ export class IsometricRenderer {
 
         ctx.fillStyle = Math.random() > 0.5 ? '#ff0055' : '#00f0ff';
         ctx.shadowColor = ctx.fillStyle;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 0;
         ctx.globalAlpha = Math.min(0.85, collapseIntensity * 0.9);
         ctx.fillText(msg, textX, textY);
         ctx.restore();
@@ -821,7 +888,7 @@ export class IsometricRenderer {
 
     // Glowing golden shadow
     ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 0;
 
     // Arrow pointer pointing towards target
     ctx.save();
@@ -879,23 +946,13 @@ export class IsometricRenderer {
     const isExploding = deathState.phase === 'exploding';
     const fatal = deathState.fatalInfo || { killerName: 'Hostile Threat', damageType: 'physical', amount: 0 };
 
-    // 1. Fullscreen Hit-Stop / Shellshock Red & Cyan Chromatic Split
+    // 1. Subtle horizontal digital glitch tear during hit-stop (NO fullscreen red flash!)
     if (isHitStop) {
-      const flashIntensity = 1.0 - (deathState.timer / (deathState.pauseDuration || 0.42));
-      
-      // High-contrast screen flash
-      ctx.save();
-      ctx.globalAlpha = Math.min(0.65, Math.max(0, flashIntensity * 0.8));
-      ctx.fillStyle = '#ef4444';
-      ctx.fillRect(0, 0, cw, ch);
-      ctx.restore();
-
-      // Horizontal digital scanline tear
-      const tearCount = 6;
+      const tearCount = 4;
       for (let i = 0; i < tearCount; i++) {
-        const ty = Math.random() * ch;
-        const th = 3 + Math.random() * 8;
-        const shiftX = (Math.random() - 0.5) * 35;
+        const ty = Math.floor(Math.random() * ch);
+        const th = Math.floor(2 + Math.random() * 5);
+        const shiftX = Math.floor((Math.random() - 0.5) * 18);
         try {
           ctx.drawImage(this.canvas, 0, ty, cw, th, shiftX, ty, cw, th);
         } catch (e) {}
@@ -927,14 +984,14 @@ export class IsometricRenderer {
     ctx.strokeStyle = isHitStop ? '#ef4444' : '#f59e0b';
     ctx.lineWidth = 1.2;
     ctx.shadowColor = isHitStop ? '#ef4444' : '#f59e0b';
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 0;
     ctx.stroke();
 
     // Subtle corner brackets
     const bracketSize = 8;
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.2;
-    ctx.shadowBlur = 3;
+    ctx.shadowBlur = 0;
     // Top-Left
     ctx.beginPath();
     ctx.moveTo(bannerX + bracketSize, bannerY);
@@ -974,7 +1031,7 @@ export class IsometricRenderer {
     ctx.font = 'bold 13px "Rajdhani", "Cinzel", sans-serif';
     ctx.fillStyle = '#ffffff';
     ctx.shadowColor = '#ef4444';
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 0;
     ctx.fillText(`SLAIN BY: ${fatal.killerName.toUpperCase()}`, cw / 2, bannerY + 32);
 
     // Damage & Type Breakdown
@@ -1100,7 +1157,7 @@ export class IsometricRenderer {
         ctx.ellipse(rx, ry, rLen, 2.2, 0, 0, Math.PI * 2);
         ctx.fillStyle = p % 2 === 0 ? 'rgba(34, 211, 238, 0.12)' : 'rgba(103, 232, 249, 0.09)';
         ctx.shadowColor = '#06b6d4';
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 0;
         ctx.fill();
       }
 
@@ -1362,7 +1419,7 @@ export class IsometricRenderer {
         ctx.arc(sx, sy, 2.0, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(103, 232, 249, 0.45)';
         ctx.shadowColor = '#22d3ee';
-        ctx.shadowBlur = 6;
+        ctx.shadowBlur = 0;
         ctx.fill();
         ctx.shadowBlur = 0;
       }
@@ -1459,7 +1516,7 @@ export class IsometricRenderer {
         ctx.ellipse(0, -24 * z + ascensionLift, 18 * z * stretchX, 42 * z * stretchY, 0, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(56, 189, 248, ${dissolveAlpha * 0.55})`;
         ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = (20 + progress * 25) * z;
+        ctx.shadowBlur = 0;
         ctx.fill();
         ctx.restore();
 
@@ -1469,7 +1526,7 @@ export class IsometricRenderer {
         ctx.translate(0, -24 * z + ascensionLift + 8 * z);
         ctx.scale(stretchX, stretchY);
         ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = (16 + progress * 30) * z;
+        ctx.shadowBlur = 0;
         HeroRenderer.drawInGameHero(ctx, 0, 0, 0.95 * z, player.appearance, {
           isMoving: false,
           walkTimer: 0,
@@ -1588,33 +1645,26 @@ export class IsometricRenderer {
       ctx.translate(0, -heightOffset);
     }
 
-    // 5. Stepping Feet Indicators
-    if (player.isMoving && !player.isDodging && !player.isDying && !player.isDead) {
-      const leftFootX = -8 * z + Math.sin(player.walkTimer) * 6 * z;
-      const rightFootX = 8 * z - Math.sin(player.walkTimer) * 6 * z;
-
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      ctx.ellipse(leftFootX, -2 * z, 4 * z, 2.5 * z, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(rightFootX, -2 * z, 4 * z, 2.5 * z, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 6. Draw Authentic Hand-Drawn Hero Sprite with War Paint & Implant Overlays
+    // 5. Draw Animated Hero Sprite with Procedural Gait, Cloak, Boots & Weapon
     const isFacingLeft = screenDx < 0;
     if (isDyingHitStop && deathState) {
       const hitProgress = Math.min(1.0, deathState.timer / (deathState.pauseDuration || 0.42));
       ctx.globalAlpha = Math.max(0.18, 1.0 - hitProgress * 0.75);
     }
+    const attackSwingProgress = player.meleeSwingTimer > 0
+      ? 1 - (player.meleeSwingTimer / player.meleeSwingDuration)
+      : (player.hammerSlamTimer > 0 ? 1 - (player.hammerSlamTimer / player.hammerSlamDuration) : 0);
+
     HeroRenderer.drawInGameHero(ctx, 0, heightOffset + 8 * z, 0.95 * z, player.appearance, {
       isMoving: player.isMoving,
       walkTimer: player.walkTimer,
+      idleTimer: player.idleTimer,
       isHurt: player.hurtFlashTimer > 0,
       isFacingLeft: isFacingLeft,
       isCharging: player.isChargingSpecial,
-      isDying: isDyingHitStop
+      isDying: isDyingHitStop,
+      attackSwingProgress,
+      isDodging: player.isDodging
     });
     ctx.globalAlpha = 1.0;
 
@@ -2169,7 +2219,7 @@ export class IsometricRenderer {
         ctx.arc(px, py, Math.max(0.5, pSize), 0, Math.PI * 2);
         ctx.fillStyle = p % 2 === 0 ? '#ffffff' : chestColor;
         ctx.shadowColor = chestColor;
-        ctx.shadowBlur = 8 * z;
+        ctx.shadowBlur = 0;
         ctx.fill();
         ctx.shadowBlur = 0;
       }
@@ -2180,7 +2230,7 @@ export class IsometricRenderer {
     if (sprite) {
       if (!chest.isOpened) {
         ctx.shadowColor = chestColor;
-        ctx.shadowBlur = 12 * z;
+        ctx.shadowBlur = 0;
       }
       ctx.drawImage(sprite, -spriteSize / 2, spriteY - spriteSize / 2, spriteSize, spriteSize);
       ctx.shadowBlur = 0;
@@ -2206,7 +2256,7 @@ export class IsometricRenderer {
       ctx.strokeStyle = chest.isLocked ? '#ef4444' : chestColor;
       ctx.lineWidth = 1.2 * z;
       ctx.shadowColor = chest.isLocked ? '#ef4444' : chestColor;
-      ctx.shadowBlur = 6 * z;
+      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.roundRect(-kw / 2, promptY - kh / 2, kw, kh, [3 * z]);
       ctx.fill();
@@ -2262,7 +2312,7 @@ export class IsometricRenderer {
     ctx.strokeStyle = glowColor;
     ctx.lineWidth = 1.5 * z;
     ctx.shadowColor = glowColor;
-    ctx.shadowBlur = puzzle.isSolved || isAllCollected ? 14 : 6;
+    ctx.shadowBlur = 0;
     ctx.stroke();
 
     // 4. Upward Celestial Light Beacon (When 4/4 gathered or solved)
@@ -2317,7 +2367,7 @@ export class IsometricRenderer {
         ctx.textBaseline = 'middle';
         ctx.fillStyle = puzzle.isSolved ? '#6ee7b7' : '#fde047';
         ctx.shadowColor = puzzle.isSolved ? '#10b981' : '#f59e0b';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 0;
         ctx.fillText(shard.glyph, ox, oy);
         ctx.restore();
       }
@@ -2335,7 +2385,7 @@ export class IsometricRenderer {
       ctx.strokeStyle = badgeBorder;
       ctx.lineWidth = 1.2 * z;
       ctx.shadowColor = badgeBorder;
-      ctx.shadowBlur = isAllCollected ? 8 * z : 4 * z;
+      ctx.shadowBlur = 0;
       ctx.beginPath();
       ctx.roundRect(-kw / 2, promptY - kh / 2, kw, kh, [3 * z]);
       ctx.fill();
@@ -2371,7 +2421,8 @@ export class IsometricRenderer {
       else if (enemy.id.includes('sotka')) bossScale = 44;
     }
 
-    const baseSize = (isBoss ? bossScale : isElite ? 30 : 22) * z;
+    const rawBase = (isBoss ? bossScale : isElite ? 30 : 22) * z;
+    const baseSize = Math.max(16, rawBase);
     const spriteSize = baseSize * 2.2;
 
     ctx.save();
@@ -2535,52 +2586,160 @@ export class IsometricRenderer {
       ctx.stroke();
     }
 
-    // 5. Render Transparent Cutout Sprite (NO BUBBLES, NO BLACK BOXES!)
+    // 5. Render Animated Transparent Cutout Enemy Sprite (Procedural Gait, Squash-Stretch, Legs & Thrust!)
     if (spriteCanvas) {
       const isFacingLeft = Math.cos(enemy.angle) < 0;
+      const isHoverer = spriteKey === 'enemy_wisp';
+      const isBeast = spriteKey === 'enemy_hound';
+      const isMovingEnemy = enemy.state === 'aggro' || enemy.state === 'patrol' || enemy.isRunAttacking || enemy.isDashing;
+      const wt = enemy.walkTimer || 0;
+      const ht = enemy.hoverTimer || 0;
+      const px = Math.max(1, Math.round(2 * z));
+
+      let eScaleX = 1.0;
+      let eScaleY = 1.0;
+      let eTilt = 0;
+      let eOffX = 0;
+      let eOffY = 0;
+
+      if (isBoss) {
+        const breath = Math.sin(ht * 0.85);
+        eScaleY = 1.0 + breath * 0.04;
+        eScaleX = 1.0 - breath * 0.025;
+        eTilt = Math.sin(ht * 0.6) * 0.045;
+        if (enemy.isDashing) {
+          eScaleX = 1.16;
+          eScaleY = 0.86;
+          eTilt = 0.14;
+        } else if (enemy.isLeaping) {
+          eScaleX = 0.88;
+          eScaleY = 1.16;
+        }
+      } else if (isHoverer) {
+        // Smooth figure-8 hover & banking
+        eOffX = Math.round(Math.sin(ht * 0.75) * 3 * z);
+        eOffY = Math.round(Math.sin(ht * 1.5) * 4 * z);
+        eTilt = Math.cos(ht * 0.75) * 0.11;
+        eScaleY = 1.0 + Math.sin(ht * 1.5) * 0.05;
+      } else if (isBeast) {
+        // Bounding gallop stride
+        if (isMovingEnemy) {
+          const gallop = Math.sin(wt * 1.35);
+          const bound = Math.abs(Math.cos(wt * 1.35));
+          eScaleX = 1.0 + bound * 0.12 - (1 - bound) * 0.06;
+          eScaleY = 1.0 - bound * 0.08 + (1 - bound) * 0.06;
+          eTilt = gallop * 0.14;
+          eOffY = Math.round(-bound * 4 * z);
+        } else {
+          const pant = Math.sin(ht * 1.4);
+          eScaleY = 1.0 + pant * 0.035;
+          eScaleX = 1.0 - pant * 0.025;
+        }
+      } else {
+        // Bipedal / Mech / Brute waddle & stomp
+        if (isMovingEnemy) {
+          const step = Math.sin(wt);
+          const bounce = Math.abs(Math.cos(wt));
+          eScaleX = 1.0 + (1 - bounce) * 0.075 - bounce * 0.04;
+          eScaleY = 1.0 - (1 - bounce) * 0.065 + bounce * 0.06;
+          eTilt = step * 0.095;
+          eOffY = Math.round(-bounce * 3.5 * z);
+        } else {
+          const idleB = Math.sin(ht * 0.9);
+          eScaleY = 1.0 + idleB * 0.03;
+          eScaleX = 1.0 - idleB * 0.02;
+        }
+      }
+
+      // Attack lunge squash-and-stretch
+      if (enemy.lungeTimer > 0) {
+        const lP = Math.min(1, enemy.lungeTimer / 0.25);
+        eScaleX *= 1.0 + lP * 0.16;
+        eScaleY *= 1.0 - lP * 0.10;
+        eTilt += lP * 0.15;
+      }
+
+      // Hurt hit-recoil
+      if (enemy.hurtFlashTimer > 0) {
+        eScaleX *= 0.9;
+        eScaleY *= 1.12;
+        eTilt -= 0.12;
+      }
+
       ctx.save();
       if (isFacingLeft) {
         ctx.scale(-1, 1);
       }
 
-      const sx = (isFacingLeft ? -lungeX : lungeX) - spriteSize / 2;
-      const sy = heightOffset - spriteSize / 2;
+      const drawOriginX = Math.round((isFacingLeft ? -lungeX : lungeX) + eOffX);
+      const drawOriginY = Math.round(heightOffset + eOffY);
+
+      // Animated pixel feet / thruster jets beneath enemy sprite
+      if (!isBoss) {
+        if (isHoverer) {
+          // Flickering pixel thruster / wisp tail
+          const jetH = Math.round((4 + Math.abs(Math.sin(ht * 3.5)) * 5) * z);
+          ctx.fillStyle = enemy.color || '#38bdf8';
+          ctx.globalAlpha = 0.65;
+          ctx.fillRect(drawOriginX - px * 2, drawOriginY + Math.round(spriteSize * 0.34), px * 4, jetH);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(drawOriginX - px, drawOriginY + Math.round(spriteSize * 0.34), px * 2, Math.max(px, Math.round(jetH * 0.5)));
+          ctx.globalAlpha = 1.0;
+        } else {
+          // Stepping pixel legs/paws grounded below sprite
+          const strideAmp = isMovingEnemy ? (isBeast ? 8 : 6) * z : 0;
+          const legSwing = Math.sin(wt * (isBeast ? 1.35 : 1.0)) * strideAmp;
+          const footY = Math.round(heightOffset + spriteSize * 0.42);
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(Math.round(drawOriginX - 6 * z - legSwing), Math.round(footY - Math.max(0, -Math.sin(wt)) * 3 * z), px * 3, px * 2);
+          ctx.fillRect(Math.round(drawOriginX + 3 * z + legSwing), Math.round(footY - Math.max(0, Math.sin(wt)) * 3 * z), px * 3, px * 2);
+        }
+      }
+
+      const sx = Math.round(-spriteSize / 2);
+      const sy = Math.round(-spriteSize / 2);
 
       if (enemy.hasRuneShard && enemy.isRunAttacking) {
-        // High-Speed Golden Motion Blur Afterimages during Run Attack
         for (let a = 1; a <= 2; a++) {
           const trailDist = a * 10 * z;
-          const trailX = (isFacingLeft ? -lungeX : lungeX) - spriteSize / 2 - (isFacingLeft ? -1 : 1) * Math.cos(enemy.angle) * trailDist;
-          const trailY = heightOffset - spriteSize / 2 - Math.sin(enemy.angle) * (trailDist * 0.5);
+          const trailX = drawOriginX + sx - (isFacingLeft ? -1 : 1) * Math.cos(enemy.angle) * trailDist;
+          const trailY = drawOriginY + sy - Math.sin(enemy.angle) * (trailDist * 0.5);
           ctx.save();
-          ctx.globalAlpha = 0.35 / a;
-          ctx.drawImage(spriteCanvas, trailX, trailY, spriteSize, spriteSize);
+          ctx.globalAlpha = 0.32 / a;
+          ctx.drawImage(spriteCanvas, Math.round(trailX), Math.round(trailY), spriteSize, spriteSize);
           ctx.restore();
         }
       }
 
       if (enemy.isOverclocked || ((enemy.type.includes('aegis') || enemy.type.includes('overclock')) && enemy.hadShield && (!enemy.shield || enemy.shield <= 0))) {
-        // High-Speed Crimson Thruster Afterimages during Overclock Berserk Frenzy
+        // Fast crimson afterimages (NO ctx.filter software stall!)
         for (let a = 1; a <= 2; a++) {
           const trailDist = a * 10 * z;
-          const trailX = (isFacingLeft ? -lungeX : lungeX) - spriteSize / 2 - (isFacingLeft ? -1 : 1) * Math.cos(enemy.angle) * trailDist;
-          const trailY = heightOffset - spriteSize / 2 - Math.sin(enemy.angle) * (trailDist * 0.5);
+          const trailX = drawOriginX + sx - (isFacingLeft ? -1 : 1) * Math.cos(enemy.angle) * trailDist;
+          const trailY = drawOriginY + sy - Math.sin(enemy.angle) * (trailDist * 0.5);
           ctx.save();
-          ctx.globalAlpha = 0.42 / a;
-          ctx.filter = 'hue-rotate(150deg) saturate(2.2) brightness(1.25)';
-          ctx.drawImage(spriteCanvas, trailX, trailY, spriteSize, spriteSize);
+          ctx.globalAlpha = 0.28 / a;
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.drawImage(spriteCanvas, Math.round(trailX), Math.round(trailY), spriteSize, spriteSize);
           ctx.restore();
         }
       }
 
+      // Draw animated enemy body with tilt & squash-stretch
+      ctx.save();
+      ctx.translate(drawOriginX, drawOriginY);
+      ctx.rotate(eTilt);
+      ctx.scale(eScaleX, eScaleY);
+      ctx.drawImage(spriteCanvas, sx, sy, spriteSize, spriteSize);
+
+      // Fast additive hurt flash (ZERO ctx.filter stall!)
       if (enemy.hurtFlashTimer > 0) {
-        ctx.save();
-        ctx.filter = 'brightness(2.6) contrast(1.3)';
-        ctx.drawImage(spriteCanvas, sx, sy, spriteSize, spriteSize);
-        ctx.restore();
-      } else {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.55;
         ctx.drawImage(spriteCanvas, sx, sy, spriteSize, spriteSize);
       }
+      ctx.restore();
+
       ctx.restore();
     }
 
@@ -2620,7 +2779,7 @@ export class IsometricRenderer {
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
       ctx.lineWidth = 2.0 * z;
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 0;
       ctx.stroke();
 
       // Inner faint secondary harmonic arc
@@ -2628,7 +2787,7 @@ export class IsometricRenderer {
       ctx.arc(curveOriginX, curveOriginY, sRadius - 3.5 * z, screenAngle - arcSpread * 0.8, screenAngle + arcSpread * 0.8);
       ctx.strokeStyle = 'rgba(186, 230, 253, 0.45)';
       ctx.lineWidth = 1.2 * z;
-      ctx.shadowBlur = 4;
+      ctx.shadowBlur = 0;
       ctx.stroke();
 
       // Subtle directional shield deflection crest / center chevron
@@ -2659,7 +2818,7 @@ export class IsometricRenderer {
       ctx.arc(sparkX, sparkY, 1.8 * z, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = '#bae6fd';
-      ctx.shadowBlur = 6;
+      ctx.shadowBlur = 0;
       ctx.fill();
 
       ctx.restore();
@@ -2673,7 +2832,7 @@ export class IsometricRenderer {
       ctx.ellipse(lungeX, heightOffset + 2 * z, baseSize * 1.1, baseSize * 0.55, 0, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
       ctx.shadowColor = '#ef4444';
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = 0;
       ctx.fill();
 
       // Spinning crimson speed sparks
@@ -2682,7 +2841,7 @@ export class IsometricRenderer {
       ctx.arc(lungeX + Math.cos(sparkAng) * baseSize * 0.9, heightOffset + Math.sin(sparkAng) * baseSize * 0.45, 3.0 * z, 0, Math.PI * 2);
       ctx.fillStyle = '#fca5a5';
       ctx.shadowColor = '#f43f5e';
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 0;
       ctx.fill();
       ctx.restore();
     }
@@ -2728,7 +2887,7 @@ export class IsometricRenderer {
       ctx.arc(lungeX, crownY, (enemy.isRunAttacking ? 16 : 13) * z, 0, Math.PI * 2);
       ctx.fillStyle = enemy.isRunAttacking ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.25)';
       ctx.shadowColor = enemy.isRunAttacking ? '#ef4444' : '#f59e0b';
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = 0;
       ctx.fill();
 
       ctx.strokeStyle = enemy.isRunAttacking ? '#fca5a5' : '#fef08a';
@@ -2741,14 +2900,14 @@ export class IsometricRenderer {
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = '#f59e0b';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 0;
       ctx.fillText(runeGlyph, lungeX, crownY);
 
       // Label: "🔮 RUNE-CARRIER [POS I]" or "⚡ RUN ATTACK!"
       const posLabels = ['I', 'II', 'III', 'IV'];
       ctx.font = `bold ${Math.floor(9 * z)}px "Share Tech Mono", monospace`;
       ctx.fillStyle = enemy.isRunAttacking ? '#fca5a5' : '#fde047';
-      ctx.shadowBlur = 4;
+      ctx.shadowBlur = 0;
       const labelText = enemy.isRunAttacking
         ? '⚡ RUSH CHARGE ⚡'
         : `🔮 RUNE CARRIER [${posLabels[enemy.runeShard.positionIndex]}]`;
@@ -2892,12 +3051,12 @@ export class IsometricRenderer {
     ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 2 * z;
     ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = 0;
     ctx.stroke();
 
     // Ground Inscribed Radiant Runic Spokes
     ctx.save();
-    ctx.shadowBlur = 8;
+    ctx.shadowBlur = 0;
     ctx.shadowColor = '#38bdf8';
     ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
     ctx.lineWidth = 1.5 * z;
@@ -2960,7 +3119,7 @@ export class IsometricRenderer {
       ctx.strokeStyle = arm % 2 === 0 ? 'rgba(254, 240, 138, 0.8)' : 'rgba(56, 189, 248, 0.8)';
       ctx.lineWidth = 2.5 * z;
       ctx.shadowColor = ctx.strokeStyle;
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 0;
       ctx.stroke();
     }
     ctx.restore();
@@ -2981,7 +3140,7 @@ export class IsometricRenderer {
 
       ctx.fillStyle = idx % 2 === 0 ? '#fde047' : '#67e8f9';
       ctx.shadowColor = idx % 2 === 0 ? '#f59e0b' : '#38bdf8';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 0;
       ctx.fillText(glyph, rx, ry);
     });
     ctx.restore();
@@ -3009,7 +3168,7 @@ export class IsometricRenderer {
       ctx.strokeStyle = isRight ? '#38bdf8' : '#f59e0b';
       ctx.lineWidth = 2 * z;
       ctx.shadowColor = ctx.strokeStyle;
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 0;
       ctx.stroke();
 
       // Carved Magic Glyphs on Pillar Face
@@ -3046,7 +3205,7 @@ export class IsometricRenderer {
     ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 2 * z;
     ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 0;
     ctx.stroke();
 
     // Apex Keystone Sampo Millstone Emblem (Triskele Sun Wheel)
@@ -3055,7 +3214,7 @@ export class IsometricRenderer {
     ctx.arc(0, crownY, 12 * z, 0, Math.PI * 2);
     ctx.fillStyle = '#f59e0b';
     ctx.shadowColor = '#facc15';
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = 0;
     ctx.fill();
 
     // Rotating Sun Wheel Rays
@@ -3088,7 +3247,7 @@ export class IsometricRenderer {
       ctx.arc(ex, ey, (1.8 + (e % 3) * 0.6) * z, 0, Math.PI * 2);
       ctx.fillStyle = e % 2 === 0 ? `rgba(254, 240, 138, ${eAlpha})` : `rgba(56, 189, 248, ${eAlpha})`;
       ctx.shadowColor = '#f59e0b';
-      ctx.shadowBlur = 8;
+      ctx.shadowBlur = 0;
       ctx.fill();
     }
     ctx.restore();
@@ -3104,7 +3263,7 @@ export class IsometricRenderer {
     ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 1.5 * z;
     ctx.shadowColor = 'rgba(245, 158, 11, 0.5)';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = 0;
     ctx.beginPath();
     ctx.roundRect(-badgeW / 2, badgeY, badgeW, badgeH, 6 * z);
     ctx.fill();
@@ -3115,14 +3274,14 @@ export class IsometricRenderer {
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fde047';
     ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 6;
+    ctx.shadowBlur = 0;
     ctx.fillText(`✦ SAMPO-PORTTI // ASTRAL GATEWAY ✦`, 0, badgeY + 11 * z);
 
     // Extraction Timer & Instruction
     ctx.font = `bold ${Math.floor(9 * z)}px "Share Tech Mono", monospace`;
     ctx.fillStyle = '#38bdf8';
     ctx.shadowColor = '#000';
-    ctx.shadowBlur = 4;
+    ctx.shadowBlur = 0;
     let instructionText = `⚡ EXTRACTION: ${remainingTime.toFixed(1)}s • STEP INSIDE TO CONQUER`;
     if (extractionState && extractionState.active) {
       if (extractionState.phase === 'teleporting_hero') {

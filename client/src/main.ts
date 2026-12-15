@@ -8,6 +8,7 @@ import { soundEngine } from './engine/audio';
 import { particleSystem } from './engine/particles';
 import { lightingEngine } from './engine/lighting';
 import { projectileManager } from './entities/projectile';
+import { pickupManager } from './entities/pickup';
 import { combatEngine } from './systems/combat';
 
 import { DungeonGenerator, GeneratedWorld } from './world/generator';
@@ -501,6 +502,7 @@ export class SampoGame {
       this.player.resetCombatAndDeathState();
     }
     projectileManager.clear();
+    pickupManager.clear();
     particleSystem.clear();
     combatEngine.clear();
     lightingEngine.clearTransientLights();
@@ -726,16 +728,27 @@ export class SampoGame {
       }
     };
 
+    const resetCameraZoom = () => {
+      if (this.platformerMode && this.platformerMode.isActive) {
+        this.platformerMode.camera.resetZoom();
+      } else {
+        this.camera.resetZoom();
+      }
+    };
+
     inputManager.onWheel((delta) => {
       adjustZoom(delta);
     });
 
-    inputManager.onAction('=', () => adjustZoom(0.15));
-    inputManager.onAction('+', () => adjustZoom(0.15));
-    inputManager.onAction(']', () => adjustZoom(0.15));
-    inputManager.onAction('-', () => adjustZoom(-0.15));
-    inputManager.onAction('_', () => adjustZoom(-0.15));
-    inputManager.onAction('[', () => adjustZoom(-0.15));
+    inputManager.onAction('=', () => adjustZoom(0.08));
+    inputManager.onAction('+', () => adjustZoom(0.08));
+    inputManager.onAction(']', () => adjustZoom(0.08));
+    inputManager.onAction('-', () => adjustZoom(-0.08));
+    inputManager.onAction('_', () => adjustZoom(-0.08));
+    inputManager.onAction('[', () => adjustZoom(-0.08));
+    inputManager.onAction('0', () => resetCameraZoom());
+    inputManager.onAction('num0', () => resetCameraZoom());
+    inputManager.onAction('mouse_middle', () => resetCameraZoom());
 
     // HUD button bindings
     document.getElementById('btn-pause-menu')?.addEventListener('click', () => {
@@ -755,12 +768,18 @@ export class SampoGame {
     document.getElementById('btn-toggle-forge')?.addEventListener('click', () => {
       if (this.player && !this.pauseMenuUI.isOpen()) this.shopCraftUI.toggle(this.player);
     });
-    document.getElementById('btn-zoom-in')?.addEventListener('click', () => {
-      adjustZoom(0.2);
-    });
-    document.getElementById('btn-zoom-out')?.addEventListener('click', () => {
-      adjustZoom(-0.2);
-    });
+    const zoomInBtn = document.getElementById('btn-zoom-in');
+    if (zoomInBtn) {
+      zoomInBtn.title = "Zoom In (+ / Wheel Up) [Press 0 to Reset]";
+      zoomInBtn.addEventListener('click', () => adjustZoom(0.08));
+      zoomInBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); resetCameraZoom(); });
+    }
+    const zoomOutBtn = document.getElementById('btn-zoom-out');
+    if (zoomOutBtn) {
+      zoomOutBtn.title = "Zoom Out (- / Wheel Down) [Press 0 to Reset]";
+      zoomOutBtn.addEventListener('click', () => adjustZoom(-0.08));
+      zoomOutBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); resetCameraZoom(); });
+    }
     const muteBtn = document.getElementById('btn-toggle-mute');
     if (muteBtn) {
       muteBtn.title = "Audio Controls & Jukebox (Click to open, Right-Click to Mute)";
@@ -909,6 +928,7 @@ export class SampoGame {
     this.currentSectorId = sectorId;
 
     projectileManager.clear();
+    pickupManager.clear();
     particleSystem.clear();
     combatEngine.clear();
     lightingEngine.clearTransientLights();
@@ -969,8 +989,9 @@ export class SampoGame {
       this.isStage6BossRushActive = false;
       this.omegaBossIndex = 0;
 
-      // Initialize Chests (loot level scales with loop mastery)
-      const effectiveLootLevel = this.player!.level + Math.floor(loop * 1.5);
+      // Initialize Chests (loot level capped to sector tier + 2 unless on Overdrive loops)
+      const recLvl = this.world.biome.recommendedLevel || 1;
+      const effectiveLootLevel = Math.min(this.player!.level, recLvl + 2) + Math.floor(loop * 2);
       this.chests = this.world.chestPoints.map(cp => new LootChest(cp.x, cp.y, cp.isLocked, effectiveLootLevel));
 
       // Initialize Puzzle Pillars with realm-specific incantations
@@ -987,13 +1008,16 @@ export class SampoGame {
         Math.hypot(esp.x - this.world!.spawnPoint.x, esp.y - this.world!.spawnPoint.y) > 15.0
       );
 
-      const baseEnemyLevel = Math.max(1, (this.world!.biome.recommendedLevel || 1) + loop * 3);
+      const baseEnemyLevel = Math.max(1, recLvl + loop * 3);
+      const overlevelDiff = Math.max(0, this.player!.level - recLvl);
+      const overlevelDmgMult = 1.0 + overlevelDiff * 0.08;
+      const overlevelHpMult = 1.0 + overlevelDiff * 0.06;
 
       this.enemies = safeEnemySpawns.map(esp => {
         const ep = this.world!.biome.enemyPool[esp.enemyTypeIndex] || this.world!.biome.enemyPool[0];
         const isElite = esp.isElite || Math.random() < (0.12 + eliteBonus);
-        const enemyHealth = Math.round(ep.health * diffMult * (isElite ? 1.45 : 1.0));
-        const enemyDamage = Math.round(ep.damage * dmgMult * (isElite ? 1.25 : 1.0));
+        const enemyHealth = Math.round(ep.health * diffMult * overlevelHpMult * (isElite ? 1.45 : 1.0));
+        const enemyDamage = Math.round(ep.damage * dmgMult * overlevelDmgMult * (isElite ? 1.25 : 1.0));
         const enemySpeed = ep.speed * speedMult * (isElite ? 1.10 : 1.0);
         const enemyLevel = baseEnemyLevel + (isElite ? 2 : 0);
 
@@ -1251,6 +1275,9 @@ export class SampoGame {
     const scrapGained = Math.round(baseScrap * scrapMult);
     this.player.naniteScrap += scrapGained;
 
+    // Random Health Orb drop from defeated enemies
+    pickupManager.spawnFromEnemy(e.x, e.y, e.isBoss, e.isElite, this.player.maxHealth);
+
     if (e.isBoss) {
       this.hud.addLog(`★ REALM GUARDIAN VANQUISHED: ${e.name}! (+${xpGained} XP, +${scrapGained} Scrap)`, 'level');
     } else if (e.isElite) {
@@ -1348,8 +1375,10 @@ export class SampoGame {
       }
     }
 
-    // Drop loot
-    const drops = e.generateDrop(this.player.level);
+    // Drop loot (capped to sector tier + 2 unless on Overdrive loops)
+    const recLvl = this.world.biome.recommendedLevel || 1;
+    const dropLootLevel = Math.min(this.player.level, recLvl + 2) + Math.floor(loop * 2);
+    const drops = e.generateDrop(dropLootLevel);
     drops.forEach(item => {
       this.givePlayerLoot(item, e.x, e.y);
     });
@@ -1390,9 +1419,9 @@ export class SampoGame {
             rarity: 'relic',
             level: this.player.level + 5,
             icon: 'sampo_matrix',
-            armor: 35,
-            healthMax: 150,
-            shieldMax: 250,
+            armor: 22,
+            healthMax: 90,
+            shieldMax: 120,
             affixes: [
               '+50% Omnipotent Elemental Damage',
               '+40 Sisu & Väki Supreme Keystones',
@@ -1471,21 +1500,25 @@ export class SampoGame {
     const diffMult = this.getDifficultyMultiplier(this.currentSectorId, this.sectorRunTime);
     const greedMult = 1.0 + (this.vaultGreedCount * 0.05);
     const timeFactor = 1.0 + (this.sectorRunTime / 60) * 0.05;
-    const dmgMult = (1.0 + loop * 0.35) * greedMult * timeFactor;
+    const recLvl = this.world.biome.recommendedLevel || 1;
+    const overlevelDiff = Math.max(0, this.player.level - recLvl);
+    const dmgMult = (1.0 + loop * 0.35) * greedMult * timeFactor * (1.0 + overlevelDiff * 0.07);
 
     const bDef = this.world.biome.boss;
     // Calculate boss start level (boosted start levels for final bosses)
     const baseBossLevel = this.world.biome.recommendedLevel ? (this.world.biome.recommendedLevel + 4) : 12;
     const bossLevel = baseBossLevel + loop * 5 + Math.floor(this.sectorRunTime / 90);
 
-    const bossHealth = Math.round(bDef.maxHealth * diffMult);
+    const bossHealth = Math.round(bDef.maxHealth * diffMult * (1.0 + overlevelDiff * 0.06));
     
-    // Scale boss damage appropriately so final bosses hit with devastating cosmic force
-    let baseBossDmg = 18 + bossLevel * 2.8;
-    if (this.world.biome.order >= 4) baseBossDmg += 14;
-    if (this.world.biome.order >= 5) baseBossDmg += 24;
-    if (this.world.biome.order >= 6) baseBossDmg += 38;
-    if (this.currentSectorId === 'void_dimension') baseBossDmg += 55;
+    // Scale boss damage appropriately so bosses hit with lethal cosmic force
+    let baseBossDmg = 26 + bossLevel * 4.0;
+    if (this.world.biome.order >= 2) baseBossDmg += 8;
+    if (this.world.biome.order >= 3) baseBossDmg += 18;
+    if (this.world.biome.order >= 4) baseBossDmg += 30;
+    if (this.world.biome.order >= 5) baseBossDmg += 46;
+    if (this.world.biome.order >= 6) baseBossDmg += 68;
+    if (this.currentSectorId === 'void_dimension') baseBossDmg += 90;
 
     const bossDamage = Math.round(baseBossDmg * dmgMult);
     const bossSpeed = 1.60 * (1.0 + Math.min(0.30, loop * 0.05 + (this.sectorRunTime / 300) * 0.04));
@@ -1708,6 +1741,7 @@ export class SampoGame {
 
     // Clear all previous world elements
     projectileManager.clear();
+    pickupManager.clear();
     this.chests = [];
     this.puzzles = [];
     this.gateways = [];
@@ -1734,8 +1768,6 @@ export class SampoGame {
       this.player.vx = 0;
       this.player.vy = 0;
       this.player.setMovement(0, 0);
-      this.player.health = Math.max(this.player.health, Math.round(this.player.maxHealth * 0.85));
-      this.player.shield = this.player.maxShield;
       this.camera.snapTo(this.player.x, this.player.y);
     }
 
@@ -3072,7 +3104,7 @@ export class SampoGame {
               maxShake = Math.max(maxShake, 0.35);
               maxShakeDur = Math.max(maxShakeDur, 0.04);
             } else if (attackRes.style === 'death_ray' && attackRes.targetX !== undefined && attackRes.targetY !== undefined) {
-              // Concentrated Tuoni Death Ray Beam & Life Siphon
+              // Concentrated Tuoni Death Ray Beam
               const tx = attackRes.targetX;
               const ty = attackRes.targetY;
               const bdx = tx - px;
@@ -3082,7 +3114,6 @@ export class SampoGame {
               const ndx = blen > 0 ? bdx / blen : 1;
               const ndy = blen > 0 ? bdy / blen : 0;
 
-              let totalSiphoned = 0;
               this.enemies.forEach(e => {
                 if (e.isDead) return;
                 const ex = e.x - px;
@@ -3104,10 +3135,6 @@ export class SampoGame {
                     );
                     particleSystem.spawn(e.x, e.y, 6, '#c084fc');
 
-                    // Life & Shield Siphon
-                    const siphon = Math.max(1, Math.floor(res.finalDamage * (attackRes.siphonPercent || 0.25)));
-                    totalSiphoned += siphon;
-
                     const died = e.takeDamage(res.finalDamage, 'void', attackRes.shieldDamageBonus || 0);
                     if (e.isBoss && !this.bossArenaBreached) {
                       this.triggerBossArenaBreach();
@@ -3117,13 +3144,7 @@ export class SampoGame {
                 }
               });
 
-              // Siphon life back to player
-              if (totalSiphoned > 0) {
-                this.player.health = Math.min(this.player.maxHealth, this.player.health + totalSiphoned);
-                this.player.shield = Math.min(this.player.maxShield, this.player.shield + Math.floor(totalSiphoned * 0.5));
-                combatEngine.addFloatingText(px, py - 0.5, `+${totalSiphoned} HP`, 'heal');
-                particleSystem.spawn(px, py, 6, '#10b981');
-              }
+              // Automatic life siphon removed: HP is restored only via enemy health drops or potions.
 
               // Gateways hit by death ray
               this.gateways.forEach(gw => {
@@ -3307,6 +3328,63 @@ export class SampoGame {
         this.triggerBossArenaBreach();
       }
 
+      // Direct Physical Contact Damage & Body Separation (touching any living enemy hurts the player)
+      const contactReach = e.radius + this.player!.radius + 0.14;
+      if (!e.isDead && dist <= contactReach) {
+        const pushAng = dist > 0.001 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+        const pad = this.player!.radius * 0.55;
+
+        // 1. Physical body separation so player cannot stand inside or walk through enemies
+        if (!this.player!.isDodging) {
+          const overlap = Math.max(0.04, contactReach - dist);
+          const sepStep = Math.min(0.22, overlap * 0.65);
+          const sepPx = this.player!.x + Math.cos(pushAng) * sepStep;
+          const sepPy = this.player!.y + Math.sin(pushAng) * sepStep;
+          if (!isWall(sepPx - pad, this.player!.y) && !isWall(sepPx + pad, this.player!.y)) {
+            this.player!.x = sepPx;
+          }
+          if (!isWall(this.player!.x, sepPy - pad) && !isWall(this.player!.x, sepPy + pad)) {
+            this.player!.y = sepPy;
+          }
+        }
+
+        // 2. Direct Contact Damage tick (every 0.45s while in physical contact)
+        if (!this.player!.isDodging && !this.player!.isInvulnerable && this.player!.contactDamageCooldown <= 0) {
+          this.player!.contactDamageCooldown = 0.45;
+          const contactMult = e.isBoss ? 0.95 : (e.isRanged ? 0.75 : 0.85);
+          const rawContactDmg = Math.max(6, Math.round(e.damage * contactMult));
+          const res = combatEngine.calculateDamage(
+            { damage: rawContactDmg, damageType: e.damageType || 'physical', critChance: 6, vaki: 5, nokkela: 5 },
+            { armor: this.player!.armor, shield: this.player!.shield, isInvulnerable: this.player!.isInvulnerable }
+          );
+
+          soundEngine.playHitImpact(false);
+          this.camera.addShake(0.75, 0.07);
+          particleSystem.emitSparks(this.player!.x, this.player!.y, 0.28, e.color || '#ef4444', 4);
+
+          // Knockback jolt away from enemy body
+          const kbDist = 0.22;
+          const targetPx = this.player!.x + Math.cos(pushAng) * kbDist;
+          const targetPy = this.player!.y + Math.sin(pushAng) * kbDist;
+          if (!isWall(targetPx - pad, this.player!.y) && !isWall(targetPx + pad, this.player!.y)) {
+            this.player!.x = targetPx;
+          }
+          if (!isWall(this.player!.x, targetPy - pad) && !isWall(this.player!.x, targetPy + pad)) {
+            this.player!.y = targetPy;
+          }
+
+          const died = this.player!.takeDamage(res.finalDamage, res.damageType, `${e.name} [Contact]`, true);
+          if (died) {
+            this.handlePlayerDeath({
+              killerName: `${e.name} [Contact]`,
+              damageType: res.damageType,
+              amount: res.finalDamage,
+              isCrit: res.isCrit
+            });
+          }
+        }
+      }
+
       // Boss Supersonic Dash Impact on Player
       if (e.isBoss && !e.isDead && e.isDashing && dist <= (e.radius + this.player!.radius + 0.45)) {
         const res = combatEngine.calculateDamage(
@@ -3437,6 +3515,9 @@ export class SampoGame {
         }
       }
     }
+
+    // Update Health Orb Pickups (bounce, magnetic pull, collect)
+    pickupManager.update(dt, this.player, isWall);
 
     // Update Projectiles & Check Hits
     projectileManager.update(

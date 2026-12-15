@@ -74,6 +74,10 @@ body, html {
   width: 100%;
   height: 100%;
   display: block;
+  image-rendering: auto;
+}
+
+#game-canvas.pixelated {
   image-rendering: -moz-crisp-edges;
   image-rendering: -webkit-crisp-edges;
   image-rendering: pixelated;
@@ -2400,3 +2404,108 @@ input[type="range"]::-moz-range-thumb {
   cursor: pointer;
 }
 
+
+/* ============================================================================
+   UNIFIED CYBER-KALEVALA PIXEL-ART UI & WINDOW SYSTEM
+   Ensures EVERY modal, window, HUD panel, button, and canvas shares one cohesive
+   crisp pixel-art aesthetic while eliminating costly backdrop-filter blurs.
+   ============================================================================ */
+
+#lighting-canvas.pixelated {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: -webkit-crisp-edges;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Remove all GPU-heavy backdrop-filter blurs across every HUD & modal */
+#ui-root *,
+#ui-root *::before,
+#ui-root *::after,
+body > div[id*="modal"],
+body > div[class*="modal"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Crisp pixel rendering for all portraits, sprites, and UI thumbnails */
+#ui-root canvas,
+#ui-root img,
+.modal-overlay canvas,
+.modal-overlay img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Unified Pixel Window Frame for ALL modals, overlays, and dialog boxes */
+.modal-content,
+.modal-panel,
+.modal-box,
+.sampo-modal,
+.inventory-panel,
+.character-sheet-panel,
+.shop-craft-panel,
+.puzzle-panel,
+.chest-lock-panel,
+.pause-menu-box,
+.profile-modal-box,
+.graphics-modal-box,
+.sound-modal-box,
+[id$="-modal"] > div,
+[id*="modal-overlay"] > div {
+  border-radius: 0 !important;
+  border: 2px solid var(--border-glow) !important;
+  box-shadow:
+    inset 0 0 0 2px #07090e,
+    0 0 0 2px #07090e,
+    6px 6px 0 rgba(0, 0, 0, 0.85) !important;
+  background-color: #0b101b !important;
+}
+
+/* Unified crisp pixel geometry for nested cards, slots, badges, HUD panels & inputs */
+#ui-root .hud-panel,
+#ui-root .hud-box,
+#ui-root .stat-card,
+#ui-root .item-slot,
+#ui-root .ability-slot,
+#ui-root .log-panel,
+#ui-root .minimap-container,
+#ui-root .sampo-btn,
+#ui-root button,
+#ui-root input,
+#ui-root select,
+[id$="-modal"] > div div,
+[id$="-modal"] button {
+  border-radius: 0 !important;
+}
+
+/* Crisp tactile pixel button press & bevel */
+.sampo-btn,
+#ui-root button:not(.close-icon-bare) {
+  box-shadow:
+    inset -2px -2px 0 rgba(0, 0, 0, 0.55),
+    inset 2px 2px 0 rgba(255, 255, 255, 0.08),
+    3px 3px 0 rgba(0, 0, 0, 0.75);
+  transition: transform 0.06s steps(2), background-color 0.08s ease, border-color 0.08s ease;
+}
+
+.sampo-btn:active,
+#ui-root button:not(.close-icon-bare):active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.6),
+    1px 1px 0 rgba(0, 0, 0, 0.75);
+}
+
+/* Square pixel slider thumbs instead of soft circles */
+input[type="range"].sampo-volume-slider::-webkit-slider-thumb,
+input[type="range"]::-webkit-slider-thumb {
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #07090e !important;
+}
+
+input[type="range"].sampo-volume-slider::-moz-range-thumb,
+input[type="range"]::-moz-range-thumb {
+  border-radius: 0 !important;
+  box-shadow: 2px 2px 0 #07090e !important;
+}

@@ -7,11 +7,12 @@ export class IsometricCamera {
   public targetX: number = 0;
   public targetY: number = 0;
 
-  // Zoom control (Expanded range: 20% closer maxZoom, 50% further minZoom)
+  // Calibrated Tactical Zoom Control (Balanced Field of View & Crisp Readability)
+  public static readonly DEFAULT_ZOOM: number = 0.85;
   public zoom: number = 0.85;
   public targetZoom: number = 0.85;
-  public minZoom: number = 0.20;
-  public maxZoom: number = 2.40;
+  public minZoom: number = 0.65;
+  public maxZoom: number = 1.25;
 
   public tileWidth: number = 64;
   public tileHeight: number = 32;
@@ -47,6 +48,10 @@ export class IsometricCamera {
 
   setZoom(zoomLevel: number) {
     this.targetZoom = Math.max(this.minZoom, Math.min(this.maxZoom, zoomLevel));
+  }
+
+  resetZoom() {
+    this.targetZoom = IsometricCamera.DEFAULT_ZOOM;
   }
 
   setTarget(worldX: number, worldY: number, mouseOffsetX: number = 0, mouseOffsetY: number = 0) {

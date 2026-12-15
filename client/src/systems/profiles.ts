@@ -64,6 +64,31 @@ export function createDefaultPlayerData(id: string, name: string, appearance: Ch
   };
 }
 
+function normalizeSavedItem(item?: Item | null): void {
+  if (!item) return;
+  const lvl = Math.max(1, item.level || 1);
+  const rarityMult =
+    item.rarity === 'relic' ? 1.38 :
+    item.rarity === 'masterwork' ? 1.25 :
+    item.rarity === 'runic' ? 1.15 :
+    item.rarity === 'augmented' ? 1.07 : 1.0;
+
+  if (item.type === 'armor') {
+    const maxAllowedArmor = Math.round((12 + lvl * 1.4) * rarityMult) + 8;
+    if (item.armor && item.armor > maxAllowedArmor) {
+      item.armor = maxAllowedArmor;
+    }
+    const maxAllowedHp = Math.round((12 + lvl * 5.0) * rarityMult) + 18;
+    if (item.healthMax && item.healthMax > maxAllowedHp) {
+      item.healthMax = (item.slot === 'chest' || item.slot === 'legs') ? maxAllowedHp : Math.round(maxAllowedHp * 0.4);
+    }
+    const maxAllowedShield = Math.round((12 + lvl * 5.0) * rarityMult) + 18;
+    if (item.shieldMax && item.shieldMax > maxAllowedShield) {
+      item.shieldMax = (item.slot === 'head' || item.slot === 'offHand' || item.slot === 'relic') ? maxAllowedShield : Math.round(maxAllowedShield * 0.4);
+    }
+  }
+}
+
 export function playerFromProfileData(data: ProfilePlayerData): Player {
   const arch = data.appearance?.archetype || 'soturi';
   const starterWeapon = getStarterWeaponForArchetype(arch);
@@ -86,6 +111,11 @@ export function playerFromProfileData(data: ProfilePlayerData): Player {
       delete equipment.mainHand;
       data.equipment = equipment;
     }
+  }
+
+  Object.values(equipment).forEach(it => normalizeSavedItem(it));
+  if (Array.isArray(data.inventory)) {
+    data.inventory.forEach(it => normalizeSavedItem(it));
   }
 
   const p = new Player(data.id, data.name, data.appearance, data.stats, data.inventory, equipment, baseWpn);

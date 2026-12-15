@@ -49,29 +49,29 @@ export interface Item {
 
 export class ItemGenerator {
   private static prefixes = [
-    { name: 'Overclocked', damageMult: 1.25, type: 'plasma', affix: '+25% Overclocked Damage' },
-    { name: 'Cryo-Infused', damageMult: 1.15, type: 'frost', affix: '+15 Frost Dmg & 15% Chill' },
-    { name: 'Void-Etched', damageMult: 1.2, type: 'void', affix: '+20 Void Siphon' },
-    { name: 'Tesla-Coiled', damageMult: 1.2, type: 'shock', affix: '+20 Shock Chain Dmg' },
-    { name: 'Slag-Hardened', armorAdd: 8, affix: '+8 Armor & Fire Resist' },
-    { name: 'Nanoweave', shieldAdd: 25, affix: '+25 Shield Capacity' },
-    { name: 'Bionic', healthAdd: 30, affix: '+30 Max Vitality' },
-    { name: 'Sonic-Harmonic', damageMult: 1.2, type: 'plasma', affix: '+20 Acoustic Resonator Burst' },
-    { name: 'Hyper-Kinetic', critAdd: 10, affix: '+10% Critical Kinetic Velocity' },
-    { name: 'Magma-Tempered', armorAdd: 12, affix: '+12 Armor & Lava Insulation' },
-    { name: 'Astral-Polished', shieldAdd: 35, affix: '+35 Kirjokansi Shield Aegis' }
+    { name: 'Overclocked', damageMult: 1.15, type: 'plasma', affix: '+15% Overclocked Damage' },
+    { name: 'Cryo-Infused', damageMult: 1.10, type: 'frost', affix: '+10% Frost Dmg & Chill' },
+    { name: 'Void-Etched', damageMult: 1.12, type: 'void', affix: '+12% Void Siphon Amp' },
+    { name: 'Tesla-Coiled', damageMult: 1.12, type: 'shock', affix: '+12% Shock Chain Dmg' },
+    { name: 'Slag-Hardened', armorAdd: 4, affix: '+4 Armor & Fire Resist' },
+    { name: 'Nanoweave', shieldAdd: 12, affix: '+12 Shield Capacity' },
+    { name: 'Bionic', healthAdd: 16, affix: '+16 Max Vitality' },
+    { name: 'Sonic-Harmonic', damageMult: 1.12, type: 'plasma', affix: '+12% Acoustic Resonator Burst' },
+    { name: 'Hyper-Kinetic', critAdd: 6, affix: '+6% Critical Kinetic Velocity' },
+    { name: 'Magma-Tempered', armorAdd: 6, affix: '+6 Armor & Lava Insulation' },
+    { name: 'Astral-Polished', shieldAdd: 16, affix: '+16 Kirjokansi Shield Aegis' }
   ];
 
   private static suffixes = [
-    { name: 'of Sisu', healthAdd: 25, affix: '+3 Sisu (Endurance & Vitality)' },
-    { name: 'of Väki', damageMult: 1.18, affix: '+3 Väki (Runic Will & Plasma Amp)' },
-    { name: 'of Nokkela', speedAdd: 12, affix: '+3 Nokkela (Agility & Cooldown)' },
-    { name: 'of Tieto', cooldownAdd: 14, affix: '+3 Tieto (Processing Speed & CDR)' },
-    { name: 'of the Forge', critAdd: 9, affix: '+9% Critical Strike Chance' },
-    { name: 'of Tuonela', affix: '+12% Lifesteal vs Radiated Foes' },
-    { name: 'of Pohjola', affix: '+15% Chill Duration & Frostbite' },
-    { name: 'of Ilmarinen', affix: '+30% Nanite Scrap Gain from Salvage' },
-    { name: 'of Ukko', affix: '+25% Tesla Chain Arc Range' }
+    { name: 'of Sisu', healthAdd: 14, armorAdd: 3, affix: '+14 Vitality & +3 Armor' },
+    { name: 'of Väki', damageMult: 1.10, shieldAdd: 10, affix: '+10% Damage & +10 Shield' },
+    { name: 'of Nokkela', speedAdd: 2, critAdd: 4, affix: '+4% Crit & Agility Boost' },
+    { name: 'of Tieto', energyAdd: 15, affix: '+15 Max Energy & Processing' },
+    { name: 'of the Forge', critAdd: 7, affix: '+7% Critical Strike Chance' },
+    { name: 'of Tuonela', healthAdd: 12, affix: '+12 Vitality & Underworld Ward' },
+    { name: 'of Pohjola', shieldAdd: 14, affix: '+14 Cryo-Shield Matrix' },
+    { name: 'of Ilmarinen', armorAdd: 5, affix: '+5 Forged Plating Armor' },
+    { name: 'of Ukko', damageMult: 1.12, affix: '+12% High-Voltage Arc Power' }
   ];
 
   private static baseWeapons = [
@@ -106,46 +106,46 @@ export class ItemGenerator {
   ];
 
   private static baseArmors = [
-    // Headgear
-    { baseName: 'Cyber-Kypärä Visor', slot: 'head' as ItemSlot, baseArmor: 6, icon: 'cyber_visor' },
-    { baseName: "Ilmarinen's Smelt-Helm", slot: 'head' as ItemSlot, baseArmor: 9, icon: 'smelt_helm' },
-    { baseName: 'Tietäjä Neural Crown', slot: 'head' as ItemSlot, baseArmor: 5, icon: 'neural_crown' },
-    { baseName: 'Stalker Optical Hood', slot: 'head' as ItemSlot, baseArmor: 6, icon: 'stalker_hood' },
-    { baseName: 'Tuonela Death-Mask', slot: 'head' as ItemSlot, baseArmor: 7, icon: 'death_mask' },
-    { baseName: 'Sampo Sensor Array', slot: 'head' as ItemSlot, baseArmor: 8, icon: 'sensor_array' },
+    // Headgear (Light armor, focuses on shield/sensors)
+    { baseName: 'Cyber-Kypärä Visor', slot: 'head' as ItemSlot, baseArmor: 3, icon: 'cyber_visor' },
+    { baseName: "Ilmarinen's Smelt-Helm", slot: 'head' as ItemSlot, baseArmor: 5, icon: 'smelt_helm' },
+    { baseName: 'Tietäjä Neural Crown', slot: 'head' as ItemSlot, baseArmor: 3, icon: 'neural_crown' },
+    { baseName: 'Stalker Optical Hood', slot: 'head' as ItemSlot, baseArmor: 4, icon: 'stalker_hood' },
+    { baseName: 'Tuonela Death-Mask', slot: 'head' as ItemSlot, baseArmor: 4, icon: 'death_mask' },
+    { baseName: 'Sampo Sensor Array', slot: 'head' as ItemSlot, baseArmor: 5, icon: 'sensor_array' },
 
-    // Chest Armors
-    { baseName: 'Nanoweave Ballistic Carapace', slot: 'chest' as ItemSlot, baseArmor: 14, icon: 'ballistic_carapace' },
-    { baseName: 'Väki Power Exoskeleton', slot: 'chest' as ItemSlot, baseArmor: 16, icon: 'power_exoskeleton' },
-    { baseName: 'Kantele Resonator Trench-Coat', slot: 'chest' as ItemSlot, baseArmor: 11, icon: 'lyric_coat' },
-    { baseName: 'Pohjola Frost Cuirass', slot: 'chest' as ItemSlot, baseArmor: 13, icon: 'frost_cuirass' },
-    { baseName: 'Alinen Volcanic Plate', slot: 'chest' as ItemSlot, baseArmor: 15, icon: 'volcanic_plate' },
-    { baseName: 'Astral Kirjokansi Mantle', slot: 'chest' as ItemSlot, baseArmor: 18, icon: 'kirjokansi_mantle' },
+    // Chest Armors (Primary armor & vitality plating)
+    { baseName: 'Nanoweave Ballistic Carapace', slot: 'chest' as ItemSlot, baseArmor: 8, icon: 'ballistic_carapace' },
+    { baseName: 'Väki Power Exoskeleton', slot: 'chest' as ItemSlot, baseArmor: 10, icon: 'power_exoskeleton' },
+    { baseName: 'Kantele Resonator Trench-Coat', slot: 'chest' as ItemSlot, baseArmor: 7, icon: 'lyric_coat' },
+    { baseName: 'Pohjola Frost Cuirass', slot: 'chest' as ItemSlot, baseArmor: 8, icon: 'frost_cuirass' },
+    { baseName: 'Alinen Volcanic Plate', slot: 'chest' as ItemSlot, baseArmor: 9, icon: 'volcanic_plate' },
+    { baseName: 'Astral Kirjokansi Mantle', slot: 'chest' as ItemSlot, baseArmor: 11, icon: 'kirjokansi_mantle' },
 
-    // Boots & Greaves
-    { baseName: 'Hydraulic Stalker Greaves', slot: 'legs' as ItemSlot, baseArmor: 8, icon: 'stalker_greaves' },
-    { baseName: 'Mag-Lev Kinetic Treads', slot: 'legs' as ItemSlot, baseArmor: 7, icon: 'maglev_treads' },
-    { baseName: 'Slag-Forged Iron Boots', slot: 'legs' as ItemSlot, baseArmor: 11, icon: 'iron_boots' },
-    { baseName: 'Väki Warp Strats', slot: 'legs' as ItemSlot, baseArmor: 6, icon: 'warp_strats' },
-    { baseName: 'Tuonela Ghost Walkers', slot: 'legs' as ItemSlot, baseArmor: 8, icon: 'ghost_walkers' },
+    // Boots & Greaves (Moderate armor & mobility)
+    { baseName: 'Hydraulic Stalker Greaves', slot: 'legs' as ItemSlot, baseArmor: 5, icon: 'stalker_greaves' },
+    { baseName: 'Mag-Lev Kinetic Treads', slot: 'legs' as ItemSlot, baseArmor: 4, icon: 'maglev_treads' },
+    { baseName: 'Slag-Forged Iron Boots', slot: 'legs' as ItemSlot, baseArmor: 7, icon: 'iron_boots' },
+    { baseName: 'Väki Warp Strats', slot: 'legs' as ItemSlot, baseArmor: 4, icon: 'warp_strats' },
+    { baseName: 'Tuonela Ghost Walkers', slot: 'legs' as ItemSlot, baseArmor: 5, icon: 'ghost_walkers' },
 
-    // Off-Hands & Shields
-    { baseName: 'Frequency Deflector Aegis', slot: 'offHand' as ItemSlot, baseArmor: 10, icon: 'deflector_aegis' },
-    { baseName: 'Runic Buckler of Ukko', slot: 'offHand' as ItemSlot, baseArmor: 12, icon: 'shock_buckler' },
-    { baseName: 'Harmonic Nanite Dynamo', slot: 'offHand' as ItemSlot, baseArmor: 7, icon: 'nanite_dynamo' },
-    { baseName: 'Tuonela Bone Totem', slot: 'offHand' as ItemSlot, baseArmor: 8, icon: 'bone_totem' },
-    { baseName: 'Syntysanat Lyric Chime Module', slot: 'offHand' as ItemSlot, baseArmor: 9, icon: 'lyric_chime' },
-    { baseName: 'Scrap Plasma Emitter', slot: 'offHand' as ItemSlot, baseArmor: 8, icon: 'plasma_emitter' },
+    // Off-Hands & Shields (Shield generators & bucklers)
+    { baseName: 'Frequency Deflector Aegis', slot: 'offHand' as ItemSlot, baseArmor: 6, icon: 'deflector_aegis' },
+    { baseName: 'Runic Buckler of Ukko', slot: 'offHand' as ItemSlot, baseArmor: 8, icon: 'shock_buckler' },
+    { baseName: 'Harmonic Nanite Dynamo', slot: 'offHand' as ItemSlot, baseArmor: 5, icon: 'nanite_dynamo' },
+    { baseName: 'Tuonela Bone Totem', slot: 'offHand' as ItemSlot, baseArmor: 5, icon: 'bone_totem' },
+    { baseName: 'Syntysanat Lyric Chime Module', slot: 'offHand' as ItemSlot, baseArmor: 6, icon: 'lyric_chime' },
+    { baseName: 'Scrap Plasma Emitter', slot: 'offHand' as ItemSlot, baseArmor: 5, icon: 'plasma_emitter' },
 
-    // Relics & Talismans
-    { baseName: 'Sampo Shard Matrix', slot: 'relic' as ItemSlot, baseArmor: 5, icon: 'sampo_matrix' },
-    { baseName: 'Heart of Louhi', slot: 'relic' as ItemSlot, baseArmor: 6, icon: 'heart_of_louhi' },
-    { baseName: "Väinämöinen's Primordial Spark", slot: 'relic' as ItemSlot, baseArmor: 4, icon: 'primordial_spark' },
-    { baseName: 'Kantele Singularity Core', slot: 'relic' as ItemSlot, baseArmor: 5, icon: 'kantele_core' },
-    { baseName: 'Tuoni Eye of Void', slot: 'relic' as ItemSlot, baseArmor: 6, icon: 'eye_of_void' },
-    { baseName: 'Cybernetic Karhu Totem', slot: 'relic' as ItemSlot, baseArmor: 7, icon: 'karhu_totem' },
-    { baseName: 'Otava Celestial Compass', slot: 'relic' as ItemSlot, baseArmor: 4, icon: 'celestial_compass' },
-    { baseName: 'Iku-Turso Abyssal Pearl', slot: 'relic' as ItemSlot, baseArmor: 6, icon: 'abyssal_pearl' }
+    // Relics & Talismans (Runic resonance matrices)
+    { baseName: 'Sampo Shard Matrix', slot: 'relic' as ItemSlot, baseArmor: 3, icon: 'sampo_matrix' },
+    { baseName: 'Heart of Louhi', slot: 'relic' as ItemSlot, baseArmor: 4, icon: 'heart_of_louhi' },
+    { baseName: "Väinämöinen's Primordial Spark", slot: 'relic' as ItemSlot, baseArmor: 2, icon: 'primordial_spark' },
+    { baseName: 'Kantele Singularity Core', slot: 'relic' as ItemSlot, baseArmor: 3, icon: 'kantele_core' },
+    { baseName: 'Tuoni Eye of Void', slot: 'relic' as ItemSlot, baseArmor: 4, icon: 'eye_of_void' },
+    { baseName: 'Cybernetic Karhu Totem', slot: 'relic' as ItemSlot, baseArmor: 4, icon: 'karhu_totem' },
+    { baseName: 'Otava Celestial Compass', slot: 'relic' as ItemSlot, baseArmor: 2, icon: 'celestial_compass' },
+    { baseName: 'Iku-Turso Abyssal Pearl', slot: 'relic' as ItemSlot, baseArmor: 4, icon: 'abyssal_pearl' }
   ];
 
   static generateRandomLoot(itemLevel: number = 1, forceRarity?: ItemRarity): Item {
@@ -168,33 +168,33 @@ export class ItemGenerator {
       const consumables = [
         {
           name: 'Hyper-Nanite Repair Injector',
-          heal: 65 + itemLevel * 12,
+          heal: 50 + itemLevel * 8,
           icon: 'potion_heal',
           desc: 'Advanced bio-nanites that rapidly regenerate operative vital HP.'
         },
         {
           name: 'Väki Overclock Stimulant',
-          heal: 45 + itemLevel * 8,
+          heal: 38 + itemLevel * 6,
           icon: 'potion_overclock',
           desc: 'Surges neuro-connectors to overcharge weapons and abilities.'
         },
         {
           name: 'Cryo-Coolant Flask',
-          heal: 50 + itemLevel * 10,
+          heal: 42 + itemLevel * 7,
           icon: 'potion_coolant',
-          desc: 'Absorbs thermal friction to regenerate 80+ nanite shield capacity.'
+          desc: 'Absorbs thermal friction to regenerate operative vital HP.'
         },
         {
           name: 'Sampo Scrap Flux Elixir',
           heal: 30 + itemLevel * 5,
           icon: 'potion_scrap',
-          desc: 'Infuses operative magnetics, increasing Scrap drop harvest.'
+          desc: 'Infuses operative magnetics, restoring vitality and focus.'
         },
         {
           name: 'Syntysanat Lyric Tonic',
-          heal: 55 + itemLevel * 9,
+          heal: 45 + itemLevel * 7,
           icon: 'potion_lyric',
-          desc: 'Harmonizes runic acoustic matrices to reduce ability cooldowns.'
+          desc: 'Harmonizes runic acoustic matrices to mend bio-circuitry.'
         }
       ];
       const pot = consumables[Math.floor(Math.random() * consumables.length)];
@@ -226,10 +226,10 @@ export class ItemGenerator {
         void: 'Tuoni Void Resonance Gem'
       };
       const bonuses = {
-        frost: '+18 Frost Damage & 20% Chill',
-        fire: '+22 Corrupted Burn Proc',
-        shock: '+20 Tesla Lightning Arc',
-        void: '+15 Void Siphon on Hit'
+        frost: '+12 Frost Damage & 20% Chill',
+        fire: '+15 Corrupted Burn Proc',
+        shock: '+14 Tesla Lightning Arc',
+        void: '+10 Void Siphon on Hit'
       };
 
       return {
@@ -260,10 +260,20 @@ export class ItemGenerator {
       sockets.push({ type: 'empty', filled: false });
     }
 
+    const rarityMult =
+      rarity === 'relic' ? 1.38 :
+      rarity === 'masterwork' ? 1.25 :
+      rarity === 'runic' ? 1.15 :
+      rarity === 'augmented' ? 1.07 : 1.0;
+
     if (isWeapon) {
       const base = this.baseWeapons[Math.floor(Math.random() * this.baseWeapons.length)];
-      let damage = Math.round((base.baseDmg + itemLevel * 3.5) * (rarity === 'relic' ? 1.5 : rarity === 'masterwork' ? 1.3 : 1.0));
+      let damage = Math.round((base.baseDmg + itemLevel * 2.6) * rarityMult);
       let damageType = base.type;
+      let critChance = 5 + (rarity === 'relic' ? 8 : rarity === 'masterwork' ? 4 : 0);
+      let armorBonus = 0;
+      let healthMax = 0;
+      let shieldMax = 0;
 
       let prefixName = '';
       let suffixName = '';
@@ -273,12 +283,22 @@ export class ItemGenerator {
         prefixName = p.name + ' ';
         affixes.push(p.affix);
         if (p.type) damageType = p.type as DamageType;
+        if (p.damageMult) damage = Math.round(damage * p.damageMult);
+        if (p.critAdd) critChance += p.critAdd;
+        if (p.armorAdd) armorBonus += p.armorAdd;
+        if (p.healthAdd) healthMax += p.healthAdd;
+        if (p.shieldAdd) shieldMax += p.shieldAdd;
       }
 
       if (rarity === 'masterwork' || rarity === 'relic' || rarity === 'runic') {
         const s = this.suffixes[Math.floor(Math.random() * this.suffixes.length)];
         suffixName = ' ' + s.name;
         affixes.push(s.affix);
+        if (s.damageMult) damage = Math.round(damage * s.damageMult);
+        if (s.critAdd) critChance += s.critAdd;
+        if (s.armorAdd) armorBonus += s.armorAdd;
+        if (s.healthAdd) healthMax += s.healthAdd;
+        if (s.shieldAdd) shieldMax += s.shieldAdd;
       }
 
       name = `${prefixName}${base.baseName}${suffixName}`;
@@ -293,7 +313,10 @@ export class ItemGenerator {
         level: itemLevel,
         damage,
         damageType,
-        critChance: 5 + (rarity === 'relic' ? 10 : 0),
+        critChance,
+        armor: armorBonus > 0 ? armorBonus : undefined,
+        healthMax: healthMax > 0 ? healthMax : undefined,
+        shieldMax: shieldMax > 0 ? shieldMax : undefined,
         affixes,
         sockets,
         icon: base.icon,
@@ -302,9 +325,29 @@ export class ItemGenerator {
       };
     } else {
       const base = this.baseArmors[Math.floor(Math.random() * this.baseArmors.length)];
-      let armor = Math.round((base.baseArmor + itemLevel * 2) * (rarity === 'relic' ? 1.5 : rarity === 'masterwork' ? 1.3 : 1.0));
-      let healthMax = rarity !== 'common' ? itemLevel * 15 : 0;
-      let shieldMax = rarity !== 'common' ? itemLevel * 12 : 0;
+      let armor = Math.round((base.baseArmor + itemLevel * 1.15) * rarityMult);
+      let healthMax = 0;
+      let shieldMax = 0;
+      let energyMax = 0;
+      let moveSpeed = 0;
+      let critChance = 0;
+
+      // Slot-specialized base vitals (prevents all 5 armor pieces from stacking massive HP + Shield simultaneously)
+      if (rarity !== 'common') {
+        if (base.slot === 'chest') {
+          healthMax = Math.round((8 + itemLevel * 4.5) * rarityMult);
+        } else if (base.slot === 'legs') {
+          healthMax = Math.round((5 + itemLevel * 3.0) * rarityMult);
+          moveSpeed = 1;
+        } else if (base.slot === 'head') {
+          shieldMax = Math.round((6 + itemLevel * 3.5) * rarityMult);
+        } else if (base.slot === 'offHand') {
+          shieldMax = Math.round((8 + itemLevel * 4.5) * rarityMult);
+        } else if (base.slot === 'relic') {
+          shieldMax = Math.round((5 + itemLevel * 3.0) * rarityMult);
+          energyMax = Math.round((8 + itemLevel * 3.0) * rarityMult);
+        }
+      }
 
       let prefixName = '';
       let suffixName = '';
@@ -313,12 +356,22 @@ export class ItemGenerator {
         const p = this.prefixes[Math.floor(Math.random() * this.prefixes.length)];
         prefixName = p.name + ' ';
         affixes.push(p.affix);
+        if (p.armorAdd) armor += p.armorAdd;
+        if (p.healthAdd) healthMax += p.healthAdd;
+        if (p.shieldAdd) shieldMax += p.shieldAdd;
+        if (p.critAdd) critChance += p.critAdd;
       }
 
       if (rarity === 'masterwork' || rarity === 'relic' || rarity === 'runic') {
         const s = this.suffixes[Math.floor(Math.random() * this.suffixes.length)];
         suffixName = ' ' + s.name;
         affixes.push(s.affix);
+        if (s.armorAdd) armor += s.armorAdd;
+        if (s.healthAdd) healthMax += s.healthAdd;
+        if (s.shieldAdd) shieldMax += s.shieldAdd;
+        if (s.energyAdd) energyMax += s.energyAdd;
+        if (s.speedAdd) moveSpeed += s.speedAdd;
+        if (s.critAdd) critChance += s.critAdd;
       }
 
       name = `${prefixName}${base.baseName}${suffixName}`;
@@ -331,8 +384,11 @@ export class ItemGenerator {
         rarity,
         level: itemLevel,
         armor,
-        healthMax,
-        shieldMax,
+        healthMax: healthMax > 0 ? healthMax : undefined,
+        shieldMax: shieldMax > 0 ? shieldMax : undefined,
+        energyMax: energyMax > 0 ? energyMax : undefined,
+        moveSpeed: moveSpeed > 0 ? moveSpeed : undefined,
+        critChance: critChance > 0 ? critChance : undefined,
         affixes,
         sockets,
         icon: base.icon,
@@ -621,7 +677,7 @@ export function getWeaponUpgradePreview(item: Item, playerScrap: number, sectorI
     : undefined;
 
   const damageCurrent = item.damage || 20;
-  const damageNext = isMaxLevel ? damageCurrent : Math.round(damageCurrent * 1.22);
+  const damageNext = isMaxLevel ? damageCurrent : Math.round(damageCurrent * 1.14);
 
   const isScatter = item.weaponCategory === 'scatter_shot';
   const baseBullets = isScatter ? 5 : 1;
@@ -638,17 +694,17 @@ export function getWeaponUpgradePreview(item: Item, playerScrap: number, sectorI
   const rangeMultPctCurrent = Math.round(((item.rangeMultiplier || (1.0 + currentLevel * 0.12)) - 1.0) * 100);
   const rangeMultPctNext = isMaxLevel
     ? rangeMultPctCurrent
-    : Math.round(((item.rangeMultiplier || 1.0) + 0.14 - 1.0) * 100);
+    : Math.round(((item.rangeMultiplier || 1.0) + 0.12 - 1.0) * 100);
 
-  const shieldBonusPctCurrent = Math.round((item.shieldDamageBonus || (currentLevel * 0.30)) * 100);
+  const shieldBonusPctCurrent = Math.round((item.shieldDamageBonus || (currentLevel * 0.20)) * 100);
   const shieldBonusPctNext = isMaxLevel
     ? shieldBonusPctCurrent
-    : Math.round(((item.shieldDamageBonus || 0) + 0.35) * 100);
+    : Math.round(((item.shieldDamageBonus || 0) + 0.20) * 100);
 
-  const areaRadiusMCurrent = Number(((item.areaRadiusBonus || (currentLevel > 0 ? 0.8 + currentLevel * 0.35 : 0))).toFixed(1));
+  const areaRadiusMCurrent = Number(((item.areaRadiusBonus || (currentLevel > 0 ? 0.6 + currentLevel * 0.25 : 0))).toFixed(1));
   const areaRadiusMNext = isMaxLevel
     ? areaRadiusMCurrent
-    : Number(((item.areaRadiusBonus || 0.6) + 0.35).toFixed(1));
+    : Number(((item.areaRadiusBonus || 0.6) + 0.25).toFixed(1));
 
   return {
     currentLevel,
@@ -705,8 +761,8 @@ export function upgradeWeapon(item: Item, playerScrap: number, sectorId?: string
   item.upgradeLevel = nextLevel;
   item.level = (item.level || 1) + 1;
 
-  // 2. Damage Scaling (+22% per rank)
-  item.damage = Math.round((item.damage || 20) * 1.22);
+  // 2. Damage Scaling (+14% per rank)
+  item.damage = Math.round((item.damage || 20) * 1.14);
 
   // 3. Bullets / Volleys (+1 projectile at milestones, +2 for scatter-cannons)
   const addBullet = nextLevel % 2 === 0 || nextLevel === 10;
@@ -716,11 +772,11 @@ export function upgradeWeapon(item: Item, playerScrap: number, sectorId?: string
   item.spreadAngleBonus = Number(((item.spreadAngleBonus || 0) + 0.08).toFixed(3));
 
   // 5. Range & Projectile Speed (Shoots further)
-  item.rangeMultiplier = Number(((item.rangeMultiplier || 1.0) + 0.14).toFixed(3));
+  item.rangeMultiplier = Number(((item.rangeMultiplier || 1.0) + 0.12).toFixed(3));
 
   // 6. Shield Shredding & Area Damage (Areal shield damage)
-  item.shieldDamageBonus = Number(((item.shieldDamageBonus || 0) + 0.35).toFixed(2));
-  item.areaRadiusBonus = Number(((item.areaRadiusBonus || 0.6) + 0.35).toFixed(2));
+  item.shieldDamageBonus = Number(((item.shieldDamageBonus || 0) + 0.20).toFixed(2));
+  item.areaRadiusBonus = Number(((item.areaRadiusBonus || 0.6) + 0.25).toFixed(2));
 
   // 7. Critical Strike Chance
   item.critChance = (item.critChance || 5) + 2;

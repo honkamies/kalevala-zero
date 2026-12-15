@@ -75,13 +75,13 @@ export const BIOMES: Record<string, BiomeDefinition> = {
       quote: '“Muna muuttui kaunihiksi: alainen puoli maaksi, yläinen puoli taivahaksi!”'
     },
     enemyPool: [
-      { type: 'proto_wisp', name: 'Ilman Kipinä (Genesis Spark)', health: 50, speed: 2.4, damage: 16, color: '#93c5fd', ranged: true, isMech: false },
-      { type: 'aava_glider', name: 'Primordial Wave Glider', health: 75, speed: 2.2, damage: 20, color: '#60a5fa', ranged: false, isMech: true },
-      { type: 'aegis_overclocker', name: 'Kilpi-Ylikuormittaja (Aegis Overclocker)', health: 110, speed: 2.3, damage: 22, color: '#38bdf8', ranged: true, isMech: true },
-      { type: 'sotka_scout', name: 'Goldeneye Sentry Drone', health: 85, speed: 2.9, damage: 24, color: '#fcd34d', ranged: true, isMech: true },
-      { type: 'sotka_seeker', name: 'Sotka Homing Seeker', health: 70, speed: 2.1, damage: 18, color: '#fef08a', ranged: true, isMech: true },
-      { type: 'aava_skimmer', name: 'Wave Skimmer Skiff', health: 90, speed: 3.1, damage: 22, color: '#67e8f9', ranged: false, isMech: true },
-      { type: 'void_cluster', name: 'Unformed Code-Cluster', health: 160, speed: 1.3, damage: 28, color: '#3b82f6', ranged: false, isMech: true }
+      { type: 'proto_wisp', name: 'Ilman Kipinä (Genesis Spark)', health: 50, speed: 2.4, damage: 18, color: '#93c5fd', ranged: true, isMech: false },
+      { type: 'aava_glider', name: 'Primordial Wave Glider', health: 75, speed: 2.2, damage: 22, color: '#60a5fa', ranged: false, isMech: true },
+      { type: 'aegis_overclocker', name: 'Kilpi-Ylikuormittaja (Aegis Overclocker)', health: 110, speed: 2.3, damage: 25, color: '#38bdf8', ranged: true, isMech: true },
+      { type: 'sotka_scout', name: 'Goldeneye Sentry Drone', health: 85, speed: 2.9, damage: 26, color: '#fcd34d', ranged: true, isMech: true },
+      { type: 'sotka_seeker', name: 'Sotka Homing Seeker', health: 70, speed: 2.1, damage: 22, color: '#fef08a', ranged: true, isMech: true },
+      { type: 'aava_skimmer', name: 'Wave Skimmer Skiff', health: 90, speed: 3.1, damage: 25, color: '#67e8f9', ranged: false, isMech: true },
+      { type: 'void_cluster', name: 'Unformed Code-Cluster', health: 160, speed: 1.3, damage: 32, color: '#3b82f6', ranged: false, isMech: true }
     ]
   },
 
@@ -116,14 +116,14 @@ export const BIOMES: Record<string, BiomeDefinition> = {
       quote: '“Ei susi suota myöten kulje, Hiiden koira kuolematon korpimaan kätköissä!”'
     },
     enemyPool: [
-      { type: 'hiisi_berserker', name: 'Hiisi Scrap Berserker', health: 110, speed: 2.4, damage: 26, color: '#f59e0b', ranged: false, isMech: false },
-      { type: 'aegis_overclocker', name: 'Hiisi Aegis Overclocker', health: 140, speed: 2.3, damage: 26, color: '#38bdf8', ranged: true, isMech: true },
-      { type: 'hiisi_tracker', name: 'Hiisi Dart Stalker (Homing Spores)', health: 130, speed: 2.5, damage: 28, color: '#a7f3d0', ranged: true, isMech: false },
-      { type: 'tulipesä_broodmother', name: 'Hiisi Magma Broodmother Colossus', health: 320, speed: 1.7, damage: 38, color: '#ea580c', ranged: true, isMech: true },
-      { type: 'spore_hound', name: 'Flesh-Metal Woodland Hound', health: 125, speed: 3.4, damage: 30, color: '#10b981', ranged: false, isMech: true },
-      { type: 'spore_shaman', name: 'Flesh-Tree Shaman', health: 155, speed: 1.9, damage: 32, color: '#34d399', ranged: true, isMech: false },
-      { type: 'bioprowler', name: 'Bioluminescent Prowler', health: 145, speed: 2.6, damage: 34, color: '#6ee7b7', ranged: false, isMech: false },
-      { type: 'monolith_sniper', name: 'Radio Monolith Signal Turret', health: 180, speed: 0, damage: 40, color: '#059669', ranged: true, isMech: true }
+      { type: 'hiisi_berserker', name: 'Hiisi Scrap Berserker', health: 110, speed: 2.4, damage: 32, color: '#f59e0b', ranged: false, isMech: false },
+      { type: 'aegis_overclocker', name: 'Hiisi Aegis Overclocker', health: 140, speed: 2.3, damage: 34, color: '#38bdf8', ranged: true, isMech: true },
+      { type: 'hiisi_tracker', name: 'Hiisi Dart Stalker (Homing Spores)', health: 130, speed: 2.5, damage: 35, color: '#a7f3d0', ranged: true, isMech: false },
+      { type: 'tulipesä_broodmother', name: 'Hiisi Magma Broodmother Colossus', health: 320, speed: 1.7, damage: 46, color: '#ea580c', ranged: true, isMech: true },
+      { type: 'spore_hound', name: 'Flesh-Metal Woodland Hound', health: 125, speed: 3.4, damage: 38, color: '#10b981', ranged: false, isMech: true },
+      { type: 'spore_shaman', name: 'Flesh-Tree Shaman', health: 155, speed: 1.9, damage: 38, color: '#34d399', ranged: true, isMech: false },
+      { type: 'bioprowler', name: 'Bioluminescent Prowler', health: 145, speed: 2.6, damage: 42, color: '#6ee7b7', ranged: false, isMech: false },
+      { type: 'monolith_sniper', name: 'Radio Monolith Signal Turret', health: 180, speed: 0, damage: 48, color: '#059669', ranged: true, isMech: true }
     ]
   },
 
@@ -152,20 +152,20 @@ export const BIOMES: Record<string, BiomeDefinition> = {
       id: 'boss_louhi',
       name: "Louhi's Frost Guardian Unit 0-Zero",
       title: 'Matriarch War Drone of the Copper Mountain',
-      maxHealth: 3600,
+      maxHealth: 4200,
       phases: 3,
       specialAttack: 'Cryogenic Blizzard Barrage & Sub-Zero EMP',
       quote: '“Et vie Sampoa salahan, et kirjokantta Pohjolasta!”'
     },
     enemyPool: [
-      { type: 'frost_drone', name: 'Pohjola Recon Drone', health: 130, speed: 2.5, damage: 32, color: '#38bdf8', ranged: true, isMech: true },
-      { type: 'aegis_overclocker', name: 'Pohjola Cryo-Aegis Overclocker', health: 165, speed: 2.4, damage: 30, color: '#0ea5e9', ranged: true, isMech: true },
-      { type: 'cryo_seeker', name: 'Pohjola Homing Ice-Drone', health: 160, speed: 2.4, damage: 35, color: '#7dd3fc', ranged: true, isMech: true },
-      { type: 'tulipesä_broodmother', name: 'Frostfire Broodmother Titan', health: 360, speed: 1.75, damage: 44, color: '#0ea5e9', ranged: true, isMech: true },
-      { type: 'cryo_sentry', name: 'Cryo-Augmented Sentry', health: 165, speed: 2.0, damage: 36, color: '#0284c7', ranged: false, isMech: false },
-      { type: 'frost_javelin', name: 'Sariola Cryo-Javelin Guard', health: 195, speed: 2.2, damage: 42, color: '#0ea5e9', ranged: true, isMech: false },
-      { type: 'arctic_wolf', name: 'Arctic Scrap Wolf', health: 150, speed: 3.3, damage: 40, color: '#67e8f9', ranged: false, isMech: true },
-      { type: 'subzero_mech', name: 'Sub-Zero Mech Titan', health: 360, speed: 1.3, damage: 52, color: '#0369a1', ranged: false, isMech: true }
+      { type: 'frost_drone', name: 'Pohjola Recon Drone', health: 150, speed: 2.5, damage: 46, color: '#38bdf8', ranged: true, isMech: true },
+      { type: 'aegis_overclocker', name: 'Pohjola Cryo-Aegis Overclocker', health: 185, speed: 2.4, damage: 48, color: '#0ea5e9', ranged: true, isMech: true },
+      { type: 'cryo_seeker', name: 'Pohjola Homing Ice-Drone', health: 175, speed: 2.4, damage: 52, color: '#7dd3fc', ranged: true, isMech: true },
+      { type: 'tulipesä_broodmother', name: 'Frostfire Broodmother Titan', health: 390, speed: 1.75, damage: 64, color: '#0ea5e9', ranged: true, isMech: true },
+      { type: 'cryo_sentry', name: 'Cryo-Augmented Sentry', health: 185, speed: 2.1, damage: 54, color: '#0284c7', ranged: false, isMech: false },
+      { type: 'frost_javelin', name: 'Sariola Cryo-Javelin Guard', health: 215, speed: 2.2, damage: 58, color: '#0ea5e9', ranged: true, isMech: false },
+      { type: 'arctic_wolf', name: 'Arctic Scrap Wolf', health: 170, speed: 3.3, damage: 56, color: '#67e8f9', ranged: false, isMech: true },
+      { type: 'subzero_mech', name: 'Sub-Zero Mech Titan', health: 400, speed: 1.4, damage: 72, color: '#0369a1', ranged: false, isMech: true }
     ]
   },
 
@@ -200,13 +200,13 @@ export const BIOMES: Record<string, BiomeDefinition> = {
       quote: '“Manalan mahti ei murru, kuoleman kynsi ei hellitä! Tänne jäät Tuonen mustaan mutaan!”'
     },
     enemyPool: [
-      { type: 'necro_servitor', name: 'Tuonelan Kalmanpalvelija', health: 180, speed: 1.8, damage: 38, color: '#94a3b8', ranged: false, isMech: false },
-      { type: 'tuoni_skullcaster', name: 'Kalmankallon Kylväjä (Homing Skull Caster)', health: 210, speed: 2.0, damage: 48, color: '#c084fc', ranged: true, isMech: false },
-      { type: 'tulipesä_broodmother', name: 'Stygian Broodmother Colossus', health: 390, speed: 1.8, damage: 48, color: '#ea580c', ranged: true, isMech: true },
-      { type: 'tuoni_wraith', name: 'Tuonen Suruaave (Wailing Wraith)', health: 170, speed: 2.3, damage: 44, color: '#67e8f9', ranged: true, isMech: false },
-      { type: 'iron_net_trapper', name: 'Tuonen Rysänpyytäjä', health: 290, speed: 2.3, damage: 54, color: '#64748b', ranged: true, isMech: true },
-      { type: 'coolant_reaver', name: 'Tuonelan Viikate-Reaver', health: 340, speed: 2.1, damage: 52, color: '#475569', ranged: false, isMech: true },
-      { type: 'spectral_obelisk', name: 'Sururiimupaasi (Despair Obelisk)', health: 240, speed: 0, damage: 50, color: '#22d3ee', ranged: true, isMech: true }
+      { type: 'necro_servitor', name: 'Tuonelan Kalmanpalvelija', health: 200, speed: 1.9, damage: 60, color: '#94a3b8', ranged: false, isMech: false },
+      { type: 'tuoni_skullcaster', name: 'Kalmankallon Kylväjä (Homing Skull Caster)', health: 230, speed: 2.0, damage: 72, color: '#c084fc', ranged: true, isMech: false },
+      { type: 'tulipesä_broodmother', name: 'Stygian Broodmother Colossus', health: 420, speed: 1.8, damage: 76, color: '#ea580c', ranged: true, isMech: true },
+      { type: 'tuoni_wraith', name: 'Tuonen Suruaave (Wailing Wraith)', health: 190, speed: 2.3, damage: 66, color: '#67e8f9', ranged: true, isMech: false },
+      { type: 'iron_net_trapper', name: 'Tuonen Rysänpyytäjä', health: 310, speed: 2.3, damage: 82, color: '#64748b', ranged: true, isMech: true },
+      { type: 'coolant_reaver', name: 'Tuonelan Viikate-Reaver', health: 360, speed: 2.1, damage: 80, color: '#475569', ranged: false, isMech: true },
+      { type: 'spectral_obelisk', name: 'Sururiimupaasi (Despair Obelisk)', health: 260, speed: 0, damage: 75, color: '#22d3ee', ranged: true, isMech: true }
     ]
   },
 
@@ -241,13 +241,13 @@ export const BIOMES: Record<string, BiomeDefinition> = {
       quote: '“Meren pohjasta minä nousen, syvyyksien mustasta mudasta!”'
     },
     enemyPool: [
-      { type: 'turso_spawn', name: 'Abyssal Magma Leech', health: 220, speed: 2.8, damage: 46, color: '#ef4444', ranged: false, isMech: true },
-      { type: 'tulipesä_broodmother', name: 'Tulipesä Magma Broodmother', health: 420, speed: 1.8, damage: 50, color: '#ea580c', ranged: true, isMech: true },
-      { type: 'magma_torpedo', name: 'Iku-Turso Magma Torpedo Drone', health: 270, speed: 2.3, damage: 58, color: '#f97316', ranged: true, isMech: true },
-      { type: 'slag_crawler', name: 'Slag Siphon Automaton', health: 280, speed: 2.0, damage: 52, color: '#ea580c', ranged: false, isMech: true },
-      { type: 'plasma_welder', name: 'Thermal Magma Welder', health: 250, speed: 1.8, damage: 56, color: '#f59e0b', ranged: true, isMech: true },
-      { type: 'pyro_cultist', name: 'Deep Abyss Slag Invoker', health: 310, speed: 1.9, damage: 62, color: '#b91c1c', ranged: true, isMech: false },
-      { type: 'magma_colossus', name: 'Molten Obsidian Titan', health: 550, speed: 1.1, damage: 68, color: '#7f1d1d', ranged: false, isMech: true }
+      { type: 'turso_spawn', name: 'Abyssal Magma Leech', health: 240, speed: 2.8, damage: 74, color: '#ef4444', ranged: false, isMech: true },
+      { type: 'tulipesä_broodmother', name: 'Tulipesä Magma Broodmother', health: 450, speed: 1.8, damage: 84, color: '#ea580c', ranged: true, isMech: true },
+      { type: 'magma_torpedo', name: 'Iku-Turso Magma Torpedo Drone', health: 290, speed: 2.3, damage: 90, color: '#f97316', ranged: true, isMech: true },
+      { type: 'slag_crawler', name: 'Slag Siphon Automaton', health: 300, speed: 2.0, damage: 82, color: '#ea580c', ranged: false, isMech: true },
+      { type: 'plasma_welder', name: 'Thermal Magma Welder', health: 270, speed: 1.8, damage: 88, color: '#f59e0b', ranged: true, isMech: true },
+      { type: 'pyro_cultist', name: 'Deep Abyss Slag Invoker', health: 330, speed: 1.9, damage: 96, color: '#b91c1c', ranged: true, isMech: false },
+      { type: 'magma_colossus', name: 'Molten Obsidian Titan', health: 580, speed: 1.2, damage: 110, color: '#7f1d1d', ranged: false, isMech: true }
     ]
   },
 
@@ -282,13 +282,13 @@ export const BIOMES: Record<string, BiomeDefinition> = {
       quote: '“Jo takoi tulisen Sammon, kirjokannen kalkutteli: jauhaa viljaa, jauhaa suolaa, jauhaa rahaa rikkahaksi!”'
     },
     enemyPool: [
-      { type: 'celestial_sentinel', name: 'Solar Arc Drone', health: 260, speed: 2.7, damage: 54, color: '#fde68a', ranged: true, isMech: true },
-      { type: 'aegis_overclocker', name: 'Kirjokansi Aegis Vanguard', health: 290, speed: 2.5, damage: 58, color: '#fbbf24', ranged: true, isMech: true },
-      { type: 'celestial_seeker', name: 'Kirjokansi Star-Missile Battery', health: 320, speed: 2.5, damage: 65, color: '#fde047', ranged: true, isMech: true },
-      { type: 'ukko_herald', name: 'High-Voltage Runic Adept', health: 280, speed: 2.2, damage: 60, color: '#fbbf24', ranged: true, isMech: false },
-      { type: 'solar_archon', name: 'Ukko Solar High Archon', health: 420, speed: 2.4, damage: 72, color: '#f59e0b', ranged: true, isMech: false },
-      { type: 'forge_smith', name: 'Cyber-Anvil Blacksmith', health: 380, speed: 2.65, damage: 68, color: '#d97706', ranged: false, isMech: false },
-      { type: 'star_colossus', name: 'Celestial Astral Mech', health: 700, speed: 1.95, damage: 84, color: '#b45309', ranged: false, isMech: true }
+      { type: 'celestial_sentinel', name: 'Solar Arc Drone', health: 280, speed: 2.7, damage: 92, color: '#fde68a', ranged: true, isMech: true },
+      { type: 'aegis_overclocker', name: 'Kirjokansi Aegis Vanguard', health: 310, speed: 2.5, damage: 98, color: '#fbbf24', ranged: true, isMech: true },
+      { type: 'celestial_seeker', name: 'Kirjokansi Star-Missile Battery', health: 340, speed: 2.5, damage: 108, color: '#fde047', ranged: true, isMech: true },
+      { type: 'ukko_herald', name: 'High-Voltage Runic Adept', health: 300, speed: 2.2, damage: 102, color: '#fbbf24', ranged: true, isMech: false },
+      { type: 'solar_archon', name: 'Ukko Solar High Archon', health: 440, speed: 2.4, damage: 120, color: '#f59e0b', ranged: true, isMech: false },
+      { type: 'forge_smith', name: 'Cyber-Anvil Blacksmith', health: 400, speed: 2.65, damage: 114, color: '#d97706', ranged: false, isMech: false },
+      { type: 'star_colossus', name: 'Celestial Astral Mech', health: 740, speed: 1.95, damage: 138, color: '#b45309', ranged: false, isMech: true }
     ]
   },
 
@@ -323,9 +323,9 @@ export const BIOMES: Record<string, BiomeDefinition> = {
       quote: '“Minä olen alku ja loppu, tyhjyys josta kaikki syntyi ja johon kaikki palaa!”'
     },
     enemyPool: [
-      { type: 'void_wisp', name: 'Void Singularity Echo', health: 300, speed: 2.5, damage: 60, color: '#c084fc', ranged: true, isMech: false },
-      { type: 'void_seeker', name: 'Entropy Reality Seeker (Homing Rift)', health: 350, speed: 2.7, damage: 70, color: '#e879f9', ranged: true, isMech: false },
-      { type: 'void_rift_stalker', name: 'Void Rift Stalker', health: 450, speed: 3.2, damage: 78, color: '#a855f7', ranged: false, isMech: true }
+      { type: 'void_wisp', name: 'Void Singularity Echo', health: 320, speed: 2.5, damage: 115, color: '#c084fc', ranged: true, isMech: false },
+      { type: 'void_seeker', name: 'Entropy Reality Seeker (Homing Rift)', health: 380, speed: 2.7, damage: 135, color: '#e879f9', ranged: true, isMech: false },
+      { type: 'void_rift_stalker', name: 'Void Rift Stalker', health: 480, speed: 3.2, damage: 155, color: '#a855f7', ranged: false, isMech: true }
     ]
   }
 };

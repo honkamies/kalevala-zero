@@ -168,7 +168,7 @@ export class HeroRenderer {
     ctx.restore();
   }
 
-  // Draw Hero in Isometric World Gameplay
+  // Draw Hero in Isometric World Gameplay with Full Procedural Pixel Animation Rig
   static drawInGameHero(
     ctx: CanvasRenderingContext2D,
     cx: number,
@@ -178,19 +178,27 @@ export class HeroRenderer {
     options?: {
       isMoving?: boolean;
       walkTimer?: number;
+      idleTimer?: number;
       isHurt?: boolean;
       isFacingLeft?: boolean;
       isCharging?: boolean;
       isDying?: boolean;
+      attackSwingProgress?: number;
+      isDodging?: boolean;
     }
   ) {
     ctx.save();
-    ctx.translate(cx, cy);
+    ctx.translate(Math.round(cx), Math.round(cy));
+
+    const isMoving = !!options?.isMoving;
+    const walkT = options?.walkTimer || 0;
+    const idleT = options?.idleTimer || (performance.now() * 0.001);
+    const swingP = options?.attackSwingProgress || 0;
+    const isAttacking = swingP > 0 && swingP < 1;
 
     if (options?.isDying) {
-      // Violent containment breach shudder jitter
-      const jitterX = (Math.random() - 0.5) * 6 * scale;
-      const jitterY = (Math.random() - 0.5) * 6 * scale;
+      const jitterX = Math.round((Math.random() - 0.5) * 6 * scale);
+      const jitterY = Math.round((Math.random() - 0.5) * 6 * scale);
       ctx.translate(jitterX, jitterY);
     }
 
@@ -203,70 +211,209 @@ export class HeroRenderer {
     const implant = appearance.implant || 'neural_loom';
 
     const sprite = this.getTransparentSprite(arch) || this.getHeroImage(arch);
-    const spriteSize = 72 * scale;
-    const hx = -spriteSize / 2;
-    const hy = -spriteSize * 0.85;
+    const spriteSize = Math.max(42, Math.round(72 * scale));
+    const hx = Math.round(-spriteSize / 2);
+    const hy = Math.round(-spriteSize * 0.85);
+    const px = Math.max(1, Math.round(2 * scale));
 
-    // 1. Draw Authentic Hand-Drawn Hero Sprite
+    // --- PROCEDURAL SQUASH, STRETCH & GAIT KINEMATICS ---
+    let bodyScaleX = 1.0;
+    let bodyScaleY = 1.0;
+    let bodyTilt = 0;
+    let bodyOffsetX = 0;
+    let bodyOffsetY = 0;
+
+    if (isMoving && !options?.isDodging && !options?.isDying) {
+      const stride = Math.sin(walkT);
+      const stepBounce = Math.abs(Math.cos(walkT));
+      // Squash slightly on footplant, stretch at push-off
+      bodyScaleX = 1.0 + (1 - stepBounce) * 0.065 - stepBounce * 0.04;
+      bodyScaleY = 1.0 - (1 - stepBounce) * 0.055 + stepBounce * 0.055;
+      bodyTilt = stride * 0.085 + 0.04; // slight forward run lean
+      bodyOffsetY = Math.round(-stepBounce * 3.5 * scale);
+    } else if (!options?.isDying) {
+      // Organic idle breathing
+      const breath = Math.sin(idleT * 2.8);
+      bodyScaleY = 1.0 + breath * 0.028;
+      bodyScaleX = 1.0 - breath * 0.018;
+    }
+
+    if (options?.isCharging) {
+      // Coiled power crouch
+      bodyScaleX *= 1.08;
+      bodyScaleY *= 0.91;
+      bodyOffsetY += Math.round(3 * scale);
+    }
+
+    if (isAttacking) {
+      // Dynamic attack lunge & torso twist
+      const swingCurve = Math.sin(swingP * Math.PI);
+      bodyOffsetX += Math.round(swingCurve * 6 * scale);
+      bodyTilt += swingCurve * 0.16;
+      bodyScaleX *= 1.0 + swingCurve * 0.10;
+      bodyScaleY *= 1.0 - swingCurve * 0.06;
+    }
+
+    if (options?.isHurt) {
+      // Crisp hit knockback recoil
+      bodyTilt -= 0.14;
+      bodyOffsetX -= Math.round(3 * scale);
+      bodyScaleX *= 0.92;
+      bodyScaleY *= 1.08;
+    }
+
+    const cloakColors: Record<string, { main: string; trim: string }> = {
+      soturi: { main: '#1e3a5f', trim: '#38bdf8' },
+      'runoseppä': { main: '#5c240a', trim: '#f59e0b' },
+      'tietäjä': { main: '#3b1566', trim: '#c084fc' },
+      korvenraivaaja: { main: '#0c4a38', trim: '#10b981' }
+    };
+    const cPal = cloakColors[arch] || cloakColors.soturi;
+
+    // 0A. Animated Trailing Pixel Cloak / Scarf (drawn behind torso)
+    if (!options?.isDying && !options?.isDodging) {
+      const flutter = isMoving
+        ? Math.sin(walkT * 1.5) * 4 * scale
+        : Math.sin(idleT * 3.2) * 2 * scale;
+      const trailLen = (isMoving ? 14 : 8) * scale;
+      const shoulderX = Math.round(-spriteSize * 0.18);
+      const shoulderY = Math.round(hy + spriteSize * 0.42 + bodyOffsetY);
+
+      ctx.fillStyle = cPal.main;
+      ctx.fillRect(Math.round(shoulderX - trailLen * 0.55), shoulderY, Math.round(trailLen * 0.65), px * 3);
+      ctx.fillRect(Math.round(shoulderX - trailLen), Math.round(shoulderY + px * 2 + flutter * 0.45), Math.round(trailLen * 0.6), px * 3);
+      ctx.fillStyle = cPal.trim;
+      ctx.fillRect(Math.round(shoulderX - trailLen), Math.round(shoulderY + px * 4 + flutter * 0.45), Math.round(trailLen * 0.55), px);
+    }
+
+    // 0B. Animated Pixel Boots / Striding Legs (grounded beneath sprite!)
+    if (!options?.isDying && !options?.isDodging) {
+      const legSwing = isMoving ? Math.sin(walkT) * 7 * scale : 0;
+      const leftLift = isMoving ? Math.max(0, Math.sin(walkT)) * 4.5 * scale : 0;
+      const rightLift = isMoving ? Math.max(0, -Math.sin(walkT)) * 4.5 * scale : 0;
+      const hipY = Math.round(-6 * scale);
+
+      // Back leg
+      const bx = Math.round(-5 * scale - legSwing);
+      const by = Math.round(hipY - rightLift);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(bx - px, by - px * 2, px * 3, px * 3);
+      ctx.fillStyle = cPal.trim;
+      ctx.fillRect(bx - px, by, px * 3, px);
+
+      // Front leg
+      const fx = Math.round(4 * scale + legSwing);
+      const fy = Math.round(hipY - leftLift);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(fx - px, fy - px * 2, px * 3, px * 3);
+      ctx.fillStyle = cPal.trim;
+      ctx.fillRect(fx - px, fy, px * 3, px);
+    }
+
+    // 1. Draw Animated Hero Body Sprite (anchored at feet for natural squash/tilt)
+    ctx.save();
+    ctx.translate(bodyOffsetX, bodyOffsetY);
+    ctx.rotate(bodyTilt);
+    ctx.scale(bodyScaleX, bodyScaleY);
+
     if (sprite) {
-      if (options?.isDying) {
+      ctx.drawImage(sprite, hx, hy, spriteSize, spriteSize);
+
+      // Fast GPU-friendly Hurt / Dying Flash (NO ctx.filter software stall!)
+      if (options?.isHurt || options?.isDying) {
         ctx.save();
-        ctx.filter = 'brightness(2.2) contrast(1.5) drop-shadow(0 0 8px #ef4444)';
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = options?.isDying ? 0.55 : 0.48;
         ctx.drawImage(sprite, hx, hy, spriteSize, spriteSize);
         ctx.restore();
+      }
 
-        // Crimson nanite dissolution arcs across hero body
+      if (options?.isDying) {
         for (let a = 0; a < 4; a++) {
           ctx.beginPath();
           ctx.moveTo(hx + Math.random() * spriteSize, hy + Math.random() * spriteSize);
           ctx.lineTo(hx + Math.random() * spriteSize, hy + Math.random() * spriteSize);
           ctx.strokeStyle = '#ef4444';
-          ctx.lineWidth = 1.8 * scale;
+          ctx.lineWidth = Math.max(1, Math.round(1.8 * scale));
           ctx.stroke();
         }
-      } else if (options?.isHurt) {
-        ctx.save();
-        ctx.filter = 'brightness(2.6) contrast(1.3)';
-        ctx.drawImage(sprite, hx, hy, spriteSize, spriteSize);
-        ctx.restore();
-      } else {
-        ctx.drawImage(sprite, hx, hy, spriteSize, spriteSize);
       }
     } else {
-      // Fallback
-      ctx.beginPath();
-      ctx.arc(0, -20 * scale, 14 * scale, 0, Math.PI * 2);
       ctx.fillStyle = '#0f172a';
-      ctx.fill();
+      ctx.fillRect(Math.round(-12 * scale), Math.round(-34 * scale), Math.round(24 * scale), Math.round(28 * scale));
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2 * scale;
-      ctx.stroke();
+      ctx.lineWidth = Math.max(1, Math.round(2 * scale));
+      ctx.strokeRect(Math.round(-12 * scale), Math.round(-34 * scale), Math.round(24 * scale), Math.round(28 * scale));
     }
 
-    // 2. War Paint Glow Overlays on In-Game Sprite
+    // 2. War Paint & Neural Implant Overlays (attached to animated torso!)
     const headY = hy + spriteSize * 0.35;
     this.drawWarPaintOverlays(ctx, 0, headY, scale * 0.65, warPaint);
-
-    // 3. Neural Implant Overlays on In-Game Sprite
     this.drawImplantOverlays(ctx, 0, headY, scale * 0.65, implant);
 
-    // 4. Runoseppä Specific: Orbiting Lyrical Poetry Symbols (Syntysanat Matrix)
+    // 3. Animated Held Pixel Weapon (bobs with stride, swings on attack!)
+    if (!options?.isDying && !options?.isDodging) {
+      const handX = Math.round(spriteSize * 0.24);
+      const handY = Math.round(hy + spriteSize * 0.56);
+      const wBob = isMoving ? Math.sin(walkT + 0.8) * 2.5 * scale : Math.sin(idleT * 2.4) * 1.2 * scale;
+      const wRot = isAttacking
+        ? -0.9 + swingP * 2.1
+        : (isMoving ? Math.sin(walkT) * 0.18 : Math.sin(idleT * 2.0) * 0.05);
+
+      ctx.save();
+      ctx.translate(handX, Math.round(handY + wBob));
+      ctx.rotate(wRot);
+      if (arch === 'soturi') {
+        // Runic Plasma Blade
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-px, -px * 2, px * 2, px * 4);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-px * 0.5, -px * 10, px * 1.5, px * 8);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(0, -px * 10, Math.max(1, px * 0.6), px * 7);
+      } else if (arch === 'runoseppä') {
+        // Forged Ukonvasara Cyber-Hammer
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-px * 0.5, -px * 7, px, px * 9);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-px * 3, -px * 9, px * 6, px * 3);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-px * 2, -px * 8.5, px * 4, px);
+      } else if (arch === 'tietäjä') {
+        // Runic Void Crystal Staff
+        ctx.fillStyle = '#581c87';
+        ctx.fillRect(-px * 0.5, -px * 8, px, px * 11);
+        ctx.fillStyle = '#c084fc';
+        ctx.fillRect(-px * 1.5, -px * 10, px * 3, px * 3);
+        ctx.fillStyle = '#f3e8ff';
+        ctx.fillRect(-px * 0.5, -px * 9.5, px, px);
+      } else {
+        // Korvenraivaaja Rail-Carbine
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-px * 2, -px * 1.5, px * 8, px * 2.5);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(px * 2, -px, px * 4, px);
+      }
+      ctx.restore();
+    }
+
+    ctx.restore(); // end torso transform
+
+    // 4. Runoseppä Specific: Orbiting Lyrical Poetry Symbols (NO shadowBlur!)
     if (arch === 'runoseppä' && !options?.isDying) {
       const now = performance.now() * 0.0025;
       const runes = ['⌘', '⚡', '☼', '☽', '★', '۞'];
       ctx.save();
-      ctx.font = `bold ${Math.floor(8.5 * scale)}px "Cinzel", Georgia, serif`;
+      ctx.font = `bold ${Math.max(8, Math.floor(8.5 * scale))}px "Share Tech Mono", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      runes.forEach((r, idx) => {
+      for (let idx = 0; idx < runes.length; idx++) {
         const ang = now * 1.6 + (idx * (Math.PI * 2 / runes.length));
-        const rx = Math.cos(ang) * (20 * scale);
-        const ry = hy + spriteSize * 0.5 + Math.sin(ang) * (9 * scale);
+        const rx = Math.round(Math.cos(ang) * (20 * scale));
+        const ry = Math.round(hy + spriteSize * 0.5 + Math.sin(ang) * (9 * scale));
         ctx.fillStyle = idx % 2 === 0 ? '#fde047' : '#34d399';
-        ctx.shadowColor = '#f59e0b';
-        ctx.shadowBlur = 8;
-        ctx.fillText(r, rx, ry);
-      });
+        ctx.fillText(runes[idx], rx, ry);
+      }
       ctx.restore();
     }
 
@@ -298,7 +445,7 @@ export class HeroRenderer {
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.4 * s;
       ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 0;
       ctx.stroke();
 
       // White hot bolt core
@@ -335,7 +482,7 @@ export class HeroRenderer {
         ctx.arc(st.x, st.y, 2.2 * s, 0, Math.PI * 2);
         ctx.fillStyle = '#facc15';
         ctx.shadowColor = '#facc15';
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 0;
         ctx.fill();
       });
       ctx.shadowBlur = 0;
@@ -347,7 +494,7 @@ export class HeroRenderer {
       ctx.strokeStyle = '#c084fc';
       ctx.lineWidth = 2.2 * s;
       ctx.shadowColor = '#a855f7';
-      ctx.shadowBlur = 10;
+      ctx.shadowBlur = 0;
       ctx.stroke();
 
       ctx.beginPath();
@@ -366,7 +513,7 @@ export class HeroRenderer {
       ctx.closePath();
       ctx.fillStyle = '#f97316';
       ctx.shadowColor = '#ef4444';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 0;
       ctx.fill();
 
       ctx.beginPath();
@@ -400,7 +547,7 @@ export class HeroRenderer {
       ctx.strokeStyle = '#06b6d4';
       ctx.lineWidth = 2 * s;
       ctx.shadowColor = '#06b6d4';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = 0;
       ctx.stroke();
 
       // Crosshair Reticle
@@ -425,7 +572,7 @@ export class HeroRenderer {
         ctx.strokeStyle = col;
         ctx.lineWidth = 2 * s;
         ctx.shadowColor = col;
-        ctx.shadowBlur = 8;
+        ctx.shadowBlur = 0;
         ctx.stroke();
       });
       ctx.shadowBlur = 0;
@@ -449,14 +596,14 @@ export class HeroRenderer {
       ctx.arc(-5 * s, 8 * s, 1.8 * s, 0, Math.PI * 2);
       ctx.fillStyle = '#10b981';
       ctx.shadowColor = '#10b981';
-      ctx.shadowBlur = 6;
+      ctx.shadowBlur = 0;
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(5 * s, 8 * s, 1.8 * s, 0, Math.PI * 2);
       ctx.fillStyle = '#f59e0b';
       ctx.shadowColor = '#f59e0b';
-      ctx.shadowBlur = 6;
+      ctx.shadowBlur = 0;
       ctx.fill();
       ctx.shadowBlur = 0;
     }

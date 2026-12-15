@@ -155,7 +155,7 @@ export class InputManager {
     canvas.addEventListener('wheel', (e) => {
       this.lastInputDevice = 'keyboard';
       e.preventDefault();
-      const delta = e.deltaY < 0 ? 0.15 : -0.15;
+      const delta = e.deltaY < 0 ? 0.08 : -0.08;
       this.wheelDelta = delta;
       this.onWheelCallbacks.forEach(cb => cb(delta));
     }, { passive: false });

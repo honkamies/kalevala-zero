@@ -7,11 +7,12 @@ export class PlatformerCamera {
   public targetX: number = 0;
   public targetY: number = 0;
 
-  // Zoom control (Spacious default field of view and wide zoom limits)
-  public zoom: number = 0.55;
-  public targetZoom: number = 0.55;
-  public minZoom: number = 0.25;
-  public maxZoom: number = 1.50;
+  // Calibrated Tactical Zoom Control
+  public static readonly DEFAULT_ZOOM: number = 0.60;
+  public zoom: number = 0.60;
+  public targetZoom: number = 0.60;
+  public minZoom: number = 0.45;
+  public maxZoom: number = 0.90;
 
   public viewportWidth: number = 480;
   public viewportHeight: number = 270;
@@ -65,6 +66,10 @@ export class PlatformerCamera {
 
   setZoom(zoomLevel: number) {
     this.targetZoom = Math.max(this.minZoom, Math.min(this.maxZoom, zoomLevel));
+  }
+
+  resetZoom() {
+    this.targetZoom = PlatformerCamera.DEFAULT_ZOOM;
   }
 
   changeZoom(delta: number) {

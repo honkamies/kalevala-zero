@@ -144,24 +144,14 @@ export class LightingEngine {
         ctx.closePath();
         ctx.fill();
 
-        // Smooth feathered edge transition from vision into darkness
-        // Zero-GC, hardware-accelerated path strokes eliminate harsh jagged cuts without expensive CSS blur filters
+        // Single fast feathered edge stroke (half-res pixelated canvas naturally softens the edge!)
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-
-        ctx.lineWidth = 36 * zoom;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.lineWidth = 20 * zoom;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.32)';
         ctx.stroke();
 
-        ctx.lineWidth = 22 * zoom;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.28)';
-        ctx.stroke();
-
-        ctx.lineWidth = 10 * zoom;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-        ctx.stroke();
-
-        // Upward-extended polygon pass: lifts vision envelope vertically to fully illuminate standing 2.5D wall structures
+        // Upward-extended polygon pass: lifts vision envelope vertically to illuminate standing 2.5D walls
         ctx.beginPath();
         const heightLift = 22 * zoom;
         ctx.moveTo(firstMidX, firstMidY - heightLift);
@@ -173,14 +163,6 @@ export class LightingEngine {
         }
         ctx.closePath();
         ctx.fill();
-
-        ctx.lineWidth = 26 * zoom;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.20)';
-        ctx.stroke();
-
-        ctx.lineWidth = 12 * zoom;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.38)';
-        ctx.stroke();
       } else {
         // Fallback immediate vision circle around player
         ctx.beginPath();
